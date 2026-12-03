@@ -27,6 +27,7 @@ export const cornerStore: Scenario = {
     {
       id: 'find-oat-milk',
       npc: 'Hi there! Welcome to Green Corner Market. Can I help you find anything today?',
+      npcAdvanced: "Hiya! Welcome in — anything I can help you track down today, or are you just browsing?",
       task: {
         en: 'Ask where you can find oat milk. Make it an indirect question — it sounds more polite.',
         es: 'Pregunta dónde puedes encontrar leche de avena. Hazlo como pregunta indirecta: suena más educado.',
@@ -64,6 +65,7 @@ export const cornerStore: Scenario = {
     {
       id: 'out-of-stock',
       npc: 'Here we are… oh no. Looks like the oat milk is out of stock. Sorry about that!',
+      npcAdvanced: "Right, this is where it normally lives… ah, typical — looks like we've been cleaned out of oat milk. Sorry about that!",
       task: {
         en: 'Ask when they will have more — or whether there is something similar you could buy instead.',
         es: 'Pregunta cuándo tendrán más, o si hay algo parecido que puedas comprar en su lugar.',
@@ -123,6 +125,7 @@ export const cornerStore: Scenario = {
     {
       id: 'deli-counter',
       npc: "I'll get you some almond milk. Anything from the deli counter while you're here?",
+      npcAdvanced: "I'll grab you an almond milk while I'm at it. Anything from the deli counter before you head to the till?",
       task: {
         en: "Order two things with exact quantities: about 200 grams of sliced turkey and a loaf of bread. Use 'Could I get…' or 'I'd like…'.",
         es: "Pide dos cosas con cantidades exactas: unos 200 gramos de pavo en lonchas y una barra de pan. Usa 'Could I get…' o 'I'd like…'.",
@@ -179,6 +182,7 @@ export const cornerStore: Scenario = {
     {
       id: 'price-mistake',
       npc: "Okay, that's everything! Your total comes to $21.40.",
+      npcAdvanced: "Right, that's you all rung up — comes to twenty-one forty, please.",
       task: {
         en: 'Wait — the almond milk was on offer (2 for $5), but you were charged full price. Politely point out the mistake and ask them to check.',
         es: 'Un momento: la leche de almendra estaba en oferta (2 por 5 $), pero te cobraron el precio completo. Señala el error con educación y pide que lo revisen.',
@@ -239,6 +243,7 @@ export const cornerStore: Scenario = {
     {
       id: 'checkout',
       npc: 'Fixed it — your new total is $18.90. Would you like a bag?',
+      npcAdvanced: "Sorted — new total's eighteen ninety. Do you need a bag, or are you all set?",
       task: {
         en: 'Answer the question, then ask one last thing: whether they take card (or contactless). End politely.',
         es: 'Responde y luego haz una última pregunta: si aceptan tarjeta (o pago sin contacto). Despídete con educación.',

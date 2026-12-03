@@ -1,18 +1,22 @@
 import type { Scenario } from '../../types/scenario';
 import type { Session } from '../../engine/session';
 import { objectiveProgress } from '../../engine/summary';
+import { MODE_INFO, type Difficulty } from '../../engine/adaptive';
 import { CheckIcon } from '../ui/icons';
 
 interface EncounterSidebarProps {
   scenario: Scenario;
   session: Session;
   spanish: boolean;
+  difficulty: Difficulty;
+  engineLabel: string;
 }
 
-export function EncounterSidebar({ scenario, session, spanish }: EncounterSidebarProps) {
+export function EncounterSidebar({ scenario, session, spanish, difficulty, engineLabel }: EncounterSidebarProps) {
   const step = scenario.steps[session.stepIndex];
   const speaker = step.speaker ?? scenario.npc;
-  const objectives = objectiveProgress(scenario, session.turns);
+  const objectives = objectiveProgress(scenario, session.turns, difficulty.extraObjectives);
+  const mode = MODE_INFO[difficulty.mode];
   const used = new Set(session.turns.flatMap((t) => t.evaluation.lexiconUsed));
 
   return (
@@ -27,6 +31,21 @@ export function EncounterSidebar({ scenario, session, spanish }: EncounterSideba
         </div>
       </div>
       <p className="text-sm leading-snug text-muted">{spanish ? scenario.premise.es : scenario.premise.en}</p>
+
+      <section className="rounded-2xl bg-sand/60 p-3">
+        <p className="text-sm font-black">
+          {mode.icon} {mode.label} mode{difficulty.auto ? ' (adaptive)' : ''}
+        </p>
+        <p className="mt-0.5 text-xs leading-snug text-muted">{mode.summary}</p>
+        {difficulty.reasons.length > 0 && (
+          <ul className="mt-1.5 space-y-0.5 text-xs leading-snug text-muted">
+            {difficulty.reasons.map((r) => (
+              <li key={r}>· {r}</li>
+            ))}
+          </ul>
+        )}
+        <p className="mt-1.5 text-[11px] font-bold text-xp-ink">{engineLabel}</p>
+      </section>
 
       <section>
         <h3 className="text-[11px] font-black uppercase tracking-wider text-muted">Objectives</h3>

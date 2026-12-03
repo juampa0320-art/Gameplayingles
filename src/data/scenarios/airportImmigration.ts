@@ -29,6 +29,7 @@ export const airportImmigration: Scenario = {
     {
       id: 'purpose',
       npc: "Good afternoon. Passport, please… Thank you. What's the purpose of your visit?",
+      npcAdvanced: "Afternoon. Passport, please… Thanks. And what brings you over — business or pleasure?",
       task: {
         en: 'Explain clearly why you are visiting (a conference, tourism, visiting family…). Use a full sentence — no one-word answers.',
         es: 'Explica claramente por qué vienes (un congreso, turismo, visitar a la familia…). Usa una oración completa, nada de respuestas de una palabra.',
@@ -77,6 +78,7 @@ export const airportImmigration: Scenario = {
     {
       id: 'stay',
       npc: 'And how long are you planning to stay? Where will you be staying?',
+      npcAdvanced: "How long are you planning on sticking around, and where will you be based while you're here?",
       task: {
         en: "Give the length of your stay AND where you'll stay (hotel, Airbnb, a friend's place). Try the future continuous: 'I'll be staying…'.",
         es: "Indica cuánto tiempo te quedarás Y dónde (hotel, Airbnb, casa de un amigo). Prueba el futuro continuo: 'I'll be staying…'.",
@@ -136,6 +138,7 @@ export const airportImmigration: Scenario = {
     {
       id: 'return-ticket',
       npc: "Hmm. Your return flight isn't showing up in our system. Do you have a return ticket?",
+      npcAdvanced: "Hmm, that's odd — your return leg isn't coming up on my end. Have you got proof of onward travel on you?",
       task: {
         en: 'Stay calm. Confirm you have it, offer to show proof, and ask a clarifying question about what exactly they need.',
         es: 'Mantén la calma. Confirma que lo tienes, ofrece mostrar una prueba y haz una pregunta aclaratoria sobre qué necesitan exactamente.',
@@ -199,6 +202,7 @@ export const airportImmigration: Scenario = {
       id: 'customs',
       speaker: customsOfficer,
       npc: 'Welcome. This is customs. Do you have anything to declare — any food, plants, or large amounts of cash?',
+      npcAdvanced: "Welcome through. Quick one for customs: anything to declare — food items, plants, cash over ten grand?",
       task: {
         en: "Be honest: you're carrying two bags of coffee and some chocolates as gifts. Ask whether you need to declare them.",
         es: 'Sé honesto: llevas dos bolsas de café y unos chocolates como regalo. Pregunta si tienes que declararlos.',
@@ -255,6 +259,7 @@ export const airportImmigration: Scenario = {
       id: 'downtown',
       speaker: customsOfficer,
       npc: 'Enjoy your stay. Is this your first time in the city?',
+      npcAdvanced: "You're all set. First time in town, is it?",
       task: {
         en: 'Answer briefly, then ask a useful follow-up question: the best way to get downtown from the airport.',
         es: 'Responde brevemente y haz una pregunta útil: la mejor forma de llegar al centro desde el aeropuerto.',

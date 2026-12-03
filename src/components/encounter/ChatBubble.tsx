@@ -1,5 +1,6 @@
 import type { ChatMessage } from '../../engine/session';
 import type { Scenario } from '../../types/scenario';
+import { normalize } from '../../engine/text';
 
 const RATING_STYLE = {
   great: { label: 'Great', className: 'bg-qol-soft text-qol-ink' },
@@ -22,6 +23,13 @@ export function ChatBubble({ message, scenario, showSpeaker }: ChatBubbleProps) 
           <p className="text-[11px] font-black uppercase tracking-wider text-xp-ink">Example answer</p>
           <p className="font-semibold">“{message.text}”</p>
         </div>
+      );
+    }
+    if (message.tone === 'info') {
+      return (
+        <p role="status" className="ui-rise mx-auto max-w-md rounded-full bg-ink/5 px-3.5 py-1.5 text-center text-xs font-bold text-muted">
+          ℹ️ {message.text}
+        </p>
       );
     }
     return (
@@ -82,14 +90,35 @@ export function ChatBubble({ message, scenario, showSpeaker }: ChatBubbleProps) 
               ✦ {l.term}
             </span>
           ))}
+          {e.codexReused.length > 0 && (
+            <span className="rounded-full bg-qol-soft px-2 py-0.5 text-[11px] font-bold text-qol-ink">
+              📖 Codex reuse ×{e.codexReused.length}
+            </span>
+          )}
         </div>
       )}
-      {e && !failed && grammar.length > 0 && (
+      {e?.ai && !failed && (
+        <div className="mt-1.5 max-w-full rounded-xl bg-white px-3 py-2 text-left text-xs leading-snug ring-1 ring-xp/25">
+          <p className="font-black text-xp-ink">✦ AI coach</p>
+          {e.ai.note && <p className="text-ink">{e.ai.note}</p>}
+          {e.ai.better && normalize(e.ai.better) !== normalize(message.text) && (
+            <p className="mt-1 text-muted">
+              <span className="font-black text-xp-ink">B2:</span> “{e.ai.better}”
+            </p>
+          )}
+          {e.ai.native && (
+            <p className="text-muted">
+              <span className="font-black text-coin-ink">C2:</span> “{e.ai.native}”
+            </p>
+          )}
+        </div>
+      )}
+      {e && !e.ai && !failed && grammar.length > 0 && (
         <p className="mt-1 max-w-full text-right text-xs text-muted">
           <span className="font-black text-coral-ink">✎ Better:</span> “{e.polish.text}”
         </p>
       )}
-      {e && !failed && grammar.length === 0 && e.missed[0]?.tip && (
+      {e && !e.ai && !failed && grammar.length === 0 && e.missed[0]?.tip && (
         <p className="mt-1 max-w-full text-right text-xs text-muted">
           <span className="font-black text-coin-ink">Tip:</span> {e.missed[0].tip}
         </p>

@@ -39,6 +39,7 @@ export const apartmentNegotiation: Scenario = {
     {
       id: 'explain-problem',
       npc: 'Hello? Oh, hi! Is everything alright with the apartment?',
+      npcAdvanced: "Hello? Oh, hi! Is everything alright over there? It's not like you to call.",
       task: {
         en: "Explain the problem clearly: the heating has been broken for three days. Use the present perfect ('has been…') and add one detail about how it affects you.",
         es: "Explica el problema con claridad: la calefacción lleva tres días rota. Usa el present perfect ('has been…') y añade un detalle sobre cómo te afecta.",
@@ -94,6 +95,7 @@ export const apartmentNegotiation: Scenario = {
     {
       id: 'disagree',
       npc: 'The thing is, my usual technician is fully booked — the earliest he can come is in two weeks.',
+      npcAdvanced: "The thing is, my regular guy is booked solid — the soonest he can squeeze you in is a fortnight from now.",
       task: {
         en: "Disagree tactfully: two weeks is too long. Start with a softener (I understand, but… / I'm afraid… / I appreciate that, but…).",
         es: "Muestra tu desacuerdo con tacto: dos semanas es demasiado. Empieza con un suavizador (I understand, but… / I'm afraid… / I appreciate that, but…).",
@@ -143,6 +145,7 @@ export const apartmentNegotiation: Scenario = {
     {
       id: 'propose',
       npc: 'Do you have any suggestions?',
+      npcAdvanced: "Well, I'm a bit stumped, to be honest. Any bright ideas?",
       task: {
         en: "Propose a solution with conditional or very polite phrasing: ask whether she could call another company for an emergency repair. Try 'Would it be possible to…?' or 'If…, would you…?'",
         es: "Propón una solución con una estructura condicional o muy educada: pregunta si podría llamar a otra empresa para una reparación urgente. Prueba 'Would it be possible to…?' o 'If…, would you…?'",
@@ -193,6 +196,7 @@ export const apartmentNegotiation: Scenario = {
     {
       id: 'negotiate',
       npc: "Alright — if I book an emergency call-out, you'd need to be home all day Thursday to let them in.",
+      npcAdvanced: "Fine — but if I fork out for an emergency call-out, I'd need you at home all day Thursday to let them in.",
       task: {
         en: "Negotiate: accept her condition, but ask for something in return — a space heater in the meantime and/or a partial rent reduction. Use 'as long as', 'provided that' or 'in that case'.",
         es: "Negocia: acepta su condición, pero pide algo a cambio: un calefactor mientras tanto y/o una reducción parcial del alquiler. Usa 'as long as', 'provided that' o 'in that case'.",
@@ -256,6 +260,7 @@ export const apartmentNegotiation: Scenario = {
     {
       id: 'confirm',
       npc: "Alright. I'll drop off a heater tonight and take ten percent off this month's rent. Deal?",
+      npcAdvanced: "Right then: I'll drop a heater round tonight and knock ten percent off this month's rent. Do we have a deal?",
       task: {
         en: "Accept the deal and ask a confirming question to lock in the details (in writing, what time…). Try 'Just to confirm…'.",
         es: "Acepta el trato y haz una pregunta de confirmación para cerrar los detalles (por escrito, a qué hora…). Prueba 'Just to confirm…'.",

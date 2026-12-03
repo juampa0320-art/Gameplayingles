@@ -1,10 +1,24 @@
-import type { CefrTier, Codex, GameState, QuestionPatternEntry, ScenarioProgress, VocabEntry } from '../types/game';
+import type {
+  CefrTier,
+  ChallengeKind,
+  Codex,
+  DailyChallenge,
+  DifficultyMode,
+  GameState,
+  QuestionPatternEntry,
+  ScenarioProgress,
+  SessionStat,
+  SrsState,
+  VocabEntry,
+} from '../types/game';
 import type { QuestionType, ScenarioId } from '../types/scenario';
 import { isUpgradeId } from '../data/upgrades';
 import { isScenarioId } from '../data/scenarios';
-import { TIERS, tierForXp } from '../data/tiers';
+import { TIERS, tierFor, tierIndex } from '../data/tiers';
+import { computeQol } from '../data/qol';
+import { generateChallenges } from '../engine/challenges';
 import { QUESTION_TYPE_LABELS } from '../engine/questions';
-import { createInitialState, SAVE_VERSION } from './initialState';
+import { createInitialState, MAX_SESSIONS, SAVE_VERSION } from './initialState';
 import { MAX_NAME_LENGTH } from './gameReducer';
 
 const STORAGE_KEY = 'fluent-life:save';
@@ -20,6 +34,64 @@ const isTier = (v: unknown): v is CefrTier => TIERS.some((t) => t.id === v);
 const isQuestionType = (v: unknown): v is QuestionType => typeof v === 'string' && v in QUESTION_TYPE_LABELS;
 
 const str = (v: unknown, fallback = ''): string => (typeof v === 'string' ? v : fallback);
+
+/** Missing SRS data (v2 saves): the item is due right away. */
+function sanitizeSrs(raw: unknown, addedOnDay: number): SrsState {
+  const r = isRecord(raw) ? raw : {};
+  return {
+    box: Math.min(5, toCount(r.box, 0)),
+    due: toCount(r.due, addedOnDay),
+    reviews: toCount(r.reviews, 0),
+    correct: toCount(r.correct, 0),
+  };
+}
+
+const MODES: DifficultyMode[] = ['support', 'standard', 'challenge'];
+const CHALLENGE_KINDS: ChallengeKind[] = ['indirect', 'questions', 'codex-reuse', 'low-hints', 'three-stars', 'first-try', 'review', 'stretch'];
+
+function sanitizeSessions(raw: unknown): SessionStat[] {
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .filter(isRecord)
+    .filter((r) => isScenarioId(r.scenarioId))
+    .map((r) => ({
+      day: toCount(r.day, 1, 1),
+      scenarioId: r.scenarioId as SessionStat['scenarioId'],
+      score: Math.min(100, toCount(r.score, 0)),
+      questionAccuracy:
+        typeof r.questionAccuracy === 'number' && Number.isFinite(r.questionAccuracy)
+          ? Math.min(1, Math.max(0, r.questionAccuracy))
+          : null,
+      codexReused: toCount(r.codexReused, 0),
+      hintsPerStep: typeof r.hintsPerStep === 'number' && Number.isFinite(r.hintsPerStep) ? Math.min(2, Math.max(0, r.hintsPerStep)) : 0,
+      stars: Math.min(3, toCount(r.stars, 0)),
+      mode: MODES.includes(r.mode as DifficultyMode) ? (r.mode as DifficultyMode) : 'standard',
+      ai: r.ai === true,
+    }))
+    .slice(-MAX_SESSIONS);
+}
+
+function sanitizeChallenges(raw: unknown): DailyChallenge[] | null {
+  if (!Array.isArray(raw)) return null;
+  const out = raw.filter(isRecord).flatMap((c): DailyChallenge[] =>
+    typeof c.id === 'string' && typeof c.label === 'string' && CHALLENGE_KINDS.includes(c.kind as ChallengeKind)
+      ? [
+          {
+            id: c.id,
+            kind: c.kind as ChallengeKind,
+            label: c.label,
+            target: toCount(c.target, 1, 1),
+            progress: toCount(c.progress, 0),
+            param: toCount(c.param, 0),
+            coins: toCount(c.coins, 0),
+            xp: toCount(c.xp, 0),
+            done: c.done === true,
+          },
+        ]
+      : [],
+  );
+  return out.length ? out : null;
+}
 
 /** Keeps only well-formed entries of a Codex section. */
 function sanitizeEntries<T>(raw: unknown, build: (id: string, e: Record<string, unknown>) => T | null): Record<string, T> {
@@ -45,6 +117,7 @@ const sanitizeVocab = (raw: unknown) =>
           sourceScenarioId: str(e.sourceScenarioId),
           addedOnDay: toCount(e.addedOnDay, 1, 1),
           timesUsed: toCount(e.timesUsed, 0),
+          srs: sanitizeSrs(e.srs, toCount(e.addedOnDay, 1, 1)),
         }
       : null,
   );
@@ -63,6 +136,7 @@ const sanitizePatterns = (raw: unknown) =>
           sourceScenarioId: str(e.sourceScenarioId),
           addedOnDay: toCount(e.addedOnDay, 1, 1),
           timesUsed: toCount(e.timesUsed, 0),
+          srs: sanitizeSrs(e.srs, toCount(e.addedOnDay, 1, 1)),
         }
       : null,
   );
@@ -101,22 +175,39 @@ export function sanitize(raw: unknown): GameState {
 
   const codex = isRecord(raw.codex) ? raw.codex : {};
   const progress = isRecord(raw.progress) ? raw.progress : {};
+  const stats = isRecord(raw.stats) ? raw.stats : {};
+  const daily = isRecord(raw.daily) ? raw.daily : {};
+  const review = isRecord(raw.review) ? raw.review : {};
+  const day = toCount(p.day, base.player.day, 1);
+  const qol = computeQol(owned);
+  const earned = tierFor(xp, qol);
+  // Never demote a stored tier; older saves fall back to what XP + QoL earn.
+  const tier = isTier(p.tier) ? (tierIndex(p.tier) >= tierIndex(earned) ? p.tier : earned) : earned;
+  const vocabulary = sanitizeVocab(codex.vocabulary);
+  const questions = sanitizePatterns(codex.questions);
+  const hasCodex = Object.keys(vocabulary).length + Object.keys(questions).length > 0;
+  const challenges = toCount(daily.day, 0) === day ? sanitizeChallenges(daily.challenges) : null;
 
   return {
     version: SAVE_VERSION,
     player: {
       name,
       xp,
-      tier: isTier(p.tier) ? p.tier : tierForXp(xp),
+      tier,
       coins: toCount(p.coins, base.player.coins),
-      day: toCount(p.day, base.player.day, 1),
+      day,
     },
     inventory: { owned },
-    codex: {
-      vocabulary: sanitizeVocab(codex.vocabulary),
-      questions: sanitizePatterns(codex.questions),
-    } satisfies Codex,
+    codex: { vocabulary, questions } satisfies Codex,
     progress: { scenarios: sanitizeProgress(progress.scenarios) },
+    stats: {
+      sessions: sanitizeSessions(stats.sessions),
+      scenariosCompleted: toCount(stats.scenariosCompleted, 0),
+      reviewsCompleted: toCount(stats.reviewsCompleted, 0),
+      itemsReviewed: toCount(stats.itemsReviewed, 0),
+    },
+    daily: { day, challenges: challenges ?? generateChallenges(day, tierIndex(tier), hasCodex) },
+    review: { lastDay: toCount(review.lastDay, 0) },
   };
 }
 

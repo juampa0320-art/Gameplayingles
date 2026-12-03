@@ -54,6 +54,8 @@ export interface ScenarioStep {
   speaker?: Speaker;
   /** What the NPC says to open this step. `{name}` is replaced with the player's name. */
   npc: string;
+  /** A faster, more idiomatic version used when the adaptive engine raises NPC complexity. */
+  npcAdvanced: string;
   task: Bilingual;
   /** Lexicon ids highlighted as "target phrases" for this step. */
   targets: string[];
@@ -96,7 +98,9 @@ export type Objective =
   | { id: string; kind: 'lexicon'; count: number; label: string; ids?: string[] }
   | { id: string; kind: 'marker'; any: string[]; count: number; label: string }
   | { id: string; kind: 'polite'; count: number; label: string }
-  | { id: string; kind: 'formal'; count: number; label: string };
+  | { id: string; kind: 'formal'; count: number; label: string }
+  /** Added by the adaptive engine in Challenge mode: reuse words from other scenarios. */
+  | { id: string; kind: 'codex'; count: number; label: string };
 
 export interface Scenario {
   id: ScenarioId;

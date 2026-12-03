@@ -2,7 +2,8 @@ import { useEffect, useMemo, useReducer, type ReactNode } from 'react';
 import type { UpgradeId } from '../types/game';
 import { computeQol } from '../data/qol';
 import { GameContext } from './gameContext';
-import { gameReducer, type ScenarioCompletion } from './gameReducer';
+import type { GameState } from '../types/game';
+import { gameReducer, type ReviewCompletion, type ScenarioCompletion } from './gameReducer';
 import { clearSave, loadGame, saveGame } from './storage';
 
 export function GameProvider({ children }: { children: ReactNode }) {
@@ -18,7 +19,9 @@ export function GameProvider({ children }: { children: ReactNode }) {
       addCoins: (amount: number) => dispatch({ type: 'ADD_COINS', amount }),
       addXp: (amount: number) => dispatch({ type: 'ADD_XP', amount }),
       completeScenario: (completion: ScenarioCompletion) => dispatch({ type: 'COMPLETE_SCENARIO', completion }),
+      completeReview: (review: ReviewCompletion) => dispatch({ type: 'COMPLETE_REVIEW', review }),
       endDay: () => dispatch({ type: 'END_DAY' }),
+      importSave: (state: GameState) => dispatch({ type: 'IMPORT_SAVE', state }),
       resetProgress: () => {
         clearSave();
         dispatch({ type: 'RESET' });

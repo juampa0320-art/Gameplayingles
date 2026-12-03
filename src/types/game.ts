@@ -13,6 +13,8 @@ export interface TierInfo {
   label: string;
   /** Total XP needed to reach this tier. */
   minXp: number;
+  /** Quality of Life needed too: fluency grows with the life you build. */
+  minQol: number;
   /** Tailwind-ready accent color (hex) for badges. */
   color: string;
 }
@@ -60,6 +62,16 @@ export interface Upgrade {
 // Entries are stored as full snapshots so the Codex stays readable
 // even if scenario content changes later.
 
+/** Leitner spaced-repetition state (in-game days). */
+export interface SrsState {
+  /** 0 = new … 5 = mastered */
+  box: number;
+  /** In-game day the item is next due for review. */
+  due: number;
+  reviews: number;
+  correct: number;
+}
+
 export interface VocabEntry {
   id: string;
   term: string;
@@ -71,6 +83,7 @@ export interface VocabEntry {
   addedOnDay: number;
   /** How many encounters the player actually used it in. */
   timesUsed: number;
+  srs: SrsState;
 }
 
 export interface QuestionPatternEntry {
@@ -84,6 +97,7 @@ export interface QuestionPatternEntry {
   sourceScenarioId: string;
   addedOnDay: number;
   timesUsed: number;
+  srs: SrsState;
 }
 
 export interface Codex {
@@ -98,6 +112,51 @@ export interface ScenarioProgress {
   bestStars: number;
   bestScore: number;
   lastPlayedDay: number;
+}
+
+// ── Adaptive difficulty & stats ──────────────────────────────
+
+export type DifficultyMode = 'support' | 'standard' | 'challenge';
+export type DifficultyPreference = 'auto' | DifficultyMode;
+
+/** One finished scenario, used to build the player's skill profile. */
+export interface SessionStat {
+  day: number;
+  scenarioId: ScenarioId;
+  /** 0–100 average reply score. */
+  score: number;
+  /** 0–1 share of requested question forms produced correctly (null: none requested). */
+  questionAccuracy: number | null;
+  /** Distinct Codex words from other scenarios reused. */
+  codexReused: number;
+  /** Hints opened per step (0–2). */
+  hintsPerStep: number;
+  stars: number;
+  mode: DifficultyMode;
+  ai: boolean;
+}
+
+export type ChallengeKind =
+  | 'indirect'
+  | 'questions'
+  | 'codex-reuse'
+  | 'low-hints'
+  | 'three-stars'
+  | 'first-try'
+  | 'review'
+  | 'stretch';
+
+export interface DailyChallenge {
+  id: string;
+  kind: ChallengeKind;
+  label: string;
+  target: number;
+  progress: number;
+  /** Extra parameter, e.g. the maximum hints for 'low-hints'. */
+  param: number;
+  coins: number;
+  xp: number;
+  done: boolean;
 }
 
 // ── Global state ─────────────────────────────────────────────
@@ -121,5 +180,20 @@ export interface GameState {
   codex: Codex;
   progress: {
     scenarios: Partial<Record<ScenarioId, ScenarioProgress>>;
+  };
+  stats: {
+    /** Most recent finished scenarios (capped). */
+    sessions: SessionStat[];
+    scenariosCompleted: number;
+    reviewsCompleted: number;
+    itemsReviewed: number;
+  };
+  daily: {
+    day: number;
+    challenges: DailyChallenge[];
+  };
+  review: {
+    /** Last in-game day a Daily Review was completed (full rewards once per day). */
+    lastDay: number;
   };
 }

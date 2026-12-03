@@ -2,85 +2,101 @@
 
 An English-learning life RPG for Spanish speakers. Grow from **B1 to C2** through everyday conversations, earn coins, and turn a tiny studio into the life you want.
 
-**Status: Phase 2 of 3.**
+**Status: Phase 3 of 3 (complete).**
 - Phase 1: the visual world and upgrade shop.
-- Phase 2: playable daily scenarios, an offline coach, and the Lexicon & Question Codex.
+- Phase 2: playable scenarios, the offline coach, and the Codex.
+- Phase 3: adaptive difficulty, Daily Review, an optional Claude AI layer, and polish.
 
 ## Run it
 
 ```bash
 npm install
 npm run dev        # http://localhost:5173
-npm test           # engine + content tests (vitest)
+npm test           # 155 engine, AI-layer, content and store tests (vitest)
 npm run build      # type-check + production build
 ```
 
-Requires Node 20.19+ or 22.12+. No API keys needed.
+Requires Node 20.19+ or 22.12+. No API key is needed: AI is optional.
 
 ## The gameplay loop
 
-1. **Daily Quests**: pick a scenario and chat with the character by typing in English.
-2. **Coach**: every reply is scored live. You get "Try again" plus a tip if the character didn't understand, and a corrected "Better:" version of your own sentence when it spots a mistake.
-3. **Hints**: each step has a nudge and then a sentence frame. The first 2 hints per scenario are free; each extra hint removes 15% of your bonus coins. The **Español** toggle adds Spanish to tasks, hints and meanings.
-4. **Results**: stars, coins and XP, what worked well, what to focus on next, and **B1 → C2 upgrade examples** for every reply.
-5. **Codex**: vocabulary and question patterns are saved automatically, with a count of how often you've used each one.
-6. **Shop**: spend the coins on visual upgrades (Phase 1).
-7. **🌙 End day**: starts the next day. Replaying a scenario on the same day is a "practice run" that pays 30% of the coins and 50% of the XP.
+1. **Daily Quests**: chat with characters by typing in English. The coach scores every reply, corrects your own sentence, and the story moves on when you're understood.
+2. **Adaptive difficulty**: your recent *question accuracy*, *Codex reuse* and *hint reliance* pick the mode for each encounter.
+   - 🌱 Support: 3 free hints, rewards ×0.9.
+   - 🎯 Standard: 2 free hints.
+   - 🔥 Challenge: native-speed NPC lines, 1 free hint, a higher pass bar and a "reuse 2 Codex words" goal, rewards ×1.25.
 
-| Scenario | Level | Focus |
+   You can override the mode in Settings.
+3. **Daily challenges**: 2–3 goals per in-game day (e.g. "Ask 3 indirect questions"). They scale with your CEFR level and pay out automatically.
+4. **Daily Review**: spaced repetition over your Codex, using Leitner boxes on in-game days.
+   - New items come up as multiple choice.
+   - Learned items become gap-fills and Spanish-to-English recall.
+   - Question patterns become "write your own question".
+5. **Codex**: every word and pattern you unlock, with usage counts and review strength.
+6. **Shop and Road to C2**: each CEFR level needs both **XP** (practice) and **Quality of Life** (upgrades you buy). The 📈 tab shows the track, what's missing, your skill profile and recent sessions.
+7. **🌙 End day**: new challenges, full rewards again, and review items come due.
+
+| Level | XP | QoL |
 |---|---|---|
-| 🛒 The Corner Store | B1 | Indirect questions, quantities, polite problem-solving |
-| 🛂 Airport Immigration & Customs | B2 | Travel purpose, follow-ups, staying calm under pressure |
-| 📞 The Broken Heating | B2+/C1 | Tactful disagreement, conditionals, negotiating terms |
-| 🥂 The Summit Reception | C1/C2 | Hedging, idioms, register control, a curveball question |
+| B1 → B1+/B2 | 600 | 25 |
+| → B2+ | 1,500 | 40 |
+| → C1 | 3,000 | 60 |
+| → C2 | 5,000 | 80 |
+
+### Optional: AI characters with Claude
+
+Open **⚙️ Settings**, paste a Claude API key from the Claude Console (platform.claude.com), and turn on **Use AI characters & feedback**. Each reply then gets:
+- a live, in-character NPC response that reacts to what you actually said;
+- a personalised rewrite of *your own sentence* at B2 and at C2, plus one coaching note.
+
+How it works:
+- **Models:** Claude Opus 5.5 by default; Sonnet 5.5 and Haiku 5.5 are selectable for speed or cost.
+- **Request:** the official `@anthropic-ai/sdk` with structured JSON output (`output_config.format`) and `effort: "low"` for snappy chat.
+- **Refusals:** on Opus and Sonnet, a declined request is re-run server-side on Anthropic's recommended fallback model (`fallbacks: "default"`).
+- **Fallback:** if anything fails (invalid key, network, rate limit, timeout, refusal), that turn is answered by the built-in coach and a one-line notice explains why. The game never stalls.
+- **Privacy:** the key is stored only in this browser (or only for the session) and is sent only to `api.anthropic.com`. Use a key with a spending limit.
+- **Size:** the SDK is code-split and downloads only when AI is turned on.
 
 ### Dev tools
 
-The **DEV** dock in the bottom-left corner has **+200 🪙**, **+100 XP** and **Reset progress** (tap twice to confirm).
+The **DEV** dock (bottom-left) has **+200 🪙**, **+100 XP** and **Reset**. Settings also has **Export / Import progress** (JSON), which is useful for moving between devices.
 
 ## Project structure
 
 ```
 src/
-  types/            game.ts (saved state) · scenario.ts (content model)
+  types/            game.ts (saved state, v3) · scenario.ts (content model)
   data/
-    scenarios/      One file per scenario + index.ts (add new scenarios here)
-    upgrades.ts, tiers.ts, qol.ts
-  engine/           The offline coach (pure TypeScript, no React)
-    text.ts           Normalization, contractions, typo-tolerant phrase matching
-    questions.ts      Question-type detection (indirect, wh-, yes/no, clarifying, follow-up…)
-    language.ts       Spanish detection
-    polish.ts         Rewrite rules with explanations (many target Spanish → English errors)
-    evaluate.ts       Scores one reply against a scenario step
-    session.ts        Encounter state machine (retries, hints, "show example", completion)
-    summary.ts        Stars, objectives, rewards, coaching, Codex unlocks
-    index.ts          EvaluationEngine interface + the active engine
-  store/            useReducer + Context, autosave, save migration (v1 → v2)
+    scenarios/      One file per scenario (with advanced NPC lines) + index.ts (lexicon/pattern indexes)
+    tiers.ts        CEFR tiers gated by XP + QoL, mastery %
+  engine/           Pure TypeScript, no React
+    text.ts, questions.ts, language.ts, polish.ts   Offline language analysis
+    evaluate.ts     Scores one reply (incl. Codex reuse detection)
+    session.ts      Encounter state machine (NPC style, AI replies, fallback notices)
+    summary.ts      Stars, rewards, coaching, session metrics
+    adaptive.ts     Skill profile → Support / Standard / Challenge
+    challenges.ts   Tier-scaled daily challenges (seeded per day)
+    review.ts       Leitner SRS, review builder and grading
+    index.ts        EvaluationEngine interface: offline coach + AI engine with fallback
+  ai/
+    prompt.ts       System prompt, JSON schema, parsing and merge rules (unit-tested)
+    claude.ts       Anthropic SDK calls, typed error mapping (lazy-loaded)
+    models.ts       Selectable Claude models
+  store/            Game reducer + autosave + save migration (v1 → v3); prefs.ts (device settings & key)
   components/
-    encounter/      EncounterModal, ChatBubble, Composer (task + hints), ResultsView
-    codex/          CodexPanel
-    quests/ shop/ scene/ layout/ ui/
+    encounter/ review/ settings/ progress/ codex/ quests/ shop/ scene/ layout/ ui/
 ```
 
-### How evaluation works
+### Quality checks
 
-Each scenario step defines **checks** in data:
-- `question` (optionally of specific types)
-- `phrases` (fuzzy matched)
-- `pattern` (a regular expression)
-- `polite`, `formal`, `length`
-- `avoid` (penalties for words or phrases to avoid)
-
-Some checks are `required`: if one fails, the character asks you to rephrase. Others are weighted into a 0–100 score. Using target vocabulary adds a bonus; grammar slips found by `polish.ts` cost a few points.
-
-Overall performance is 70% average reply score plus 30% objectives. Stars and bonus rewards follow from it.
-
-The engine sits behind an async `EvaluationEngine` interface (`engine/index.ts`). That lets an AI-backed engine replace the offline coach later without touching the UI.
-
-### Content guarantees (tests)
-
-`npm test` runs 119 tests. Among other things, they check that:
-- every scenario's own B2 and C2 model answers pass and score well, with no grammar flags;
-- a full run with C2-level replies completes every objective with 3 stars;
-- realistic B1-style replies pass, and the coach corrects their typical mistakes;
-- old Phase 1 saves migrate safely and corrupt saves fall back to defaults.
+- **`npm test` (155 tests) covers:**
+  - every scenario's model answers;
+  - realistic learner replies;
+  - adaptive mode selection;
+  - challenge generation and progress;
+  - spaced-review scheduling and grading;
+  - the AI prompt, parser and merge rules;
+  - AI fallback behaviour, with the SDK mocked;
+  - save migration from Phase 1 and 2.
+- **End-to-end (Playwright):** desktop and mobile playthroughs, including a mocked Anthropic API (success, misunderstanding and 401 fallback). No console errors.
+- **Leaks:** opening and closing the encounter and settings modals 20 times leaves DOM nodes and event listeners unchanged.

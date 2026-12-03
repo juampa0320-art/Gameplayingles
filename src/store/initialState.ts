@@ -1,8 +1,11 @@
 import type { GameState } from '../types/game';
+import { generateChallenges } from '../engine/challenges';
 
-/** v1: Phase 1 · v2: scenario progress + Codex entries (Phase 2). */
-export const SAVE_VERSION = 2;
+/** v1: Phase 1 · v2: scenarios + Codex · v3: adaptive stats, daily challenges, spaced review. */
+export const SAVE_VERSION = 3;
 export const STARTING_COINS = 120;
+/** Recent sessions kept for the adaptive skill profile. */
+export const MAX_SESSIONS = 30;
 
 export const createInitialState = (): GameState => ({
   version: SAVE_VERSION,
@@ -16,4 +19,7 @@ export const createInitialState = (): GameState => ({
   inventory: { owned: [] },
   codex: { vocabulary: {}, questions: {} },
   progress: { scenarios: {} },
+  stats: { sessions: [], scenariosCompleted: 0, reviewsCompleted: 0, itemsReviewed: 0 },
+  daily: { day: 1, challenges: generateChallenges(1, 0, false) },
+  review: { lastDay: 0 },
 });

@@ -1,6 +1,6 @@
 import { createContext } from 'react';
 import type { GameState, UpgradeId } from '../types/game';
-import type { ScenarioCompletion } from './gameReducer';
+import type { ReviewCompletion, ScenarioCompletion } from './gameReducer';
 
 export interface GameContextValue {
   state: GameState;
@@ -11,7 +11,9 @@ export interface GameContextValue {
   addCoins: (amount: number) => void;
   addXp: (amount: number) => void;
   completeScenario: (completion: ScenarioCompletion) => void;
+  completeReview: (review: ReviewCompletion) => void;
   endDay: () => void;
+  importSave: (state: GameState) => void;
   resetProgress: () => void;
 }
 

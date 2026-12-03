@@ -1,6 +1,9 @@
 import type { CefrTier } from '../../types/game';
 import type { Scenario, ScenarioId } from '../../types/scenario';
 import { useGame } from '../../store/useGame';
+import type { Difficulty } from '../../engine/adaptive';
+import { MODE_INFO } from '../../engine/adaptive';
+import { DailyPanel } from './DailyPanel';
 import { SCENARIOS } from '../../data/scenarios';
 import { tierIndex } from '../../data/tiers';
 import { LevelBadge } from '../ui/LevelBadge';
@@ -17,9 +20,12 @@ function fitLabel(quest: CefrTier, player: CefrTier) {
 interface QuestBoardProps {
   onPlay: (id: ScenarioId) => void;
   onEndDay: () => void;
+  onReview: () => void;
+  /** Difficulty the adaptive engine would pick for each scenario right now. */
+  difficultyFor: (scenario: Scenario) => Difficulty;
 }
 
-export function QuestBoard({ onPlay, onEndDay }: QuestBoardProps) {
+export function QuestBoard({ onPlay, onEndDay, onReview, difficultyFor }: QuestBoardProps) {
   const { state } = useGame();
   const { day, tier } = state.player;
   const doneToday = SCENARIOS.filter((s) => state.progress.scenarios[s.id]?.lastPlayedDay === day).length;
@@ -49,16 +55,40 @@ export function QuestBoard({ onPlay, onEndDay }: QuestBoardProps) {
         </button>
       </div>
 
-      <ul className="mt-4 grid gap-3 sm:grid-cols-2">
+      <div className="mt-4">
+        <DailyPanel onReview={onReview} />
+      </div>
+
+      <ul className="mt-3 grid gap-3 sm:grid-cols-2">
         {SCENARIOS.map((s) => (
-          <QuestCard key={s.id} scenario={s} playerTier={tier} day={day} onPlay={() => onPlay(s.id)} />
+          <QuestCard
+            key={s.id}
+            scenario={s}
+            playerTier={tier}
+            day={day}
+            difficulty={difficultyFor(s)}
+            onPlay={() => onPlay(s.id)}
+          />
         ))}
       </ul>
     </section>
   );
 }
 
-function QuestCard({ scenario, playerTier, day, onPlay }: { scenario: Scenario; playerTier: CefrTier; day: number; onPlay: () => void }) {
+function QuestCard({
+  scenario,
+  playerTier,
+  day,
+  difficulty,
+  onPlay,
+}: {
+  scenario: Scenario;
+  playerTier: CefrTier;
+  day: number;
+  difficulty: Difficulty;
+  onPlay: () => void;
+}) {
+  const mode = MODE_INFO[difficulty.mode];
   const { state } = useGame();
   const progress = state.progress.scenarios[scenario.id];
   const doneToday = progress?.lastPlayedDay === day;
@@ -77,6 +107,12 @@ function QuestCard({ scenario, playerTier, day, onPlay }: { scenario: Scenario; 
           <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
             <LevelBadge tier={scenario.tier} label={scenario.levelLabel} />
             <span className={`rounded-full px-2 py-0.5 text-[11px] font-black ${fit.className}`}>{fit.text}</span>
+            <span
+              className="rounded-full bg-white px-2 py-0.5 text-[11px] font-black text-muted ring-1 ring-line"
+              title={`${mode.summary} ${difficulty.reasons.join(' ')}`}
+            >
+              {mode.icon} {mode.label}
+            </span>
             {progress && <Stars count={progress.bestStars} className="size-3.5" />}
           </div>
         </div>

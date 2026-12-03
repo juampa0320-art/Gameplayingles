@@ -1,6 +1,6 @@
 // Pure state machine for one dialogue encounter. The UI dispatches actions;
 // the evaluation itself happens outside (it may be async in the future).
-import type { Scenario, Speaker } from '../types/scenario';
+import type { Scenario, ScenarioStep, Speaker } from '../types/scenario';
 import type { TurnEvaluation } from './evaluate';
 import { findPhrase, interpolate, tokenize } from './text';
 
@@ -42,6 +42,10 @@ export interface Session {
   hintsUsed: number;
   status: 'idle' | 'waiting' | 'done';
   nextId: number;
+  /** 'advanced' = faster, more idiomatic NPC lines (adaptive difficulty). */
+  npcStyle: 'base' | 'advanced';
+  /** The "AI unavailable" notice has been shown. */
+  aiNoticeShown: boolean;
 }
 
 export type SessionAction =
@@ -58,13 +62,34 @@ function push(s: Session, msg: Omit<ChatMessage, 'id'>): Session {
 
 const speakerFor = (s: Session, index: number) => s.scenario.steps[index].speaker ?? s.scenario.npc;
 
-export function createSession(scenario: Scenario, playerName: string): Session {
+/** The opening line of a step in the session's NPC style. */
+export const npcLine = (step: ScenarioStep, style: Session['npcStyle'], playerName: string) =>
+  interpolate(style === 'advanced' ? step.npcAdvanced : step.npc, playerName);
+
+const AI_NOTICES: Record<NonNullable<TurnEvaluation['aiError']>, string> = {
+  auth: 'AI unavailable: the API key was rejected. The built-in coach is taking over.',
+  permission: "AI unavailable: this key can't use the selected model. The built-in coach is taking over.",
+  rate: 'AI is busy (rate limit). The built-in coach is answering for now.',
+  network: "AI unavailable: couldn't reach the server. The built-in coach is taking over.",
+  timeout: 'AI took too long to answer. The built-in coach replied instead.',
+  refusal: 'AI declined that reply. The built-in coach answered instead.',
+  invalid: 'AI sent an unexpected answer. The built-in coach replied instead.',
+  other: 'AI unavailable right now. The built-in coach is taking over.',
+};
+
+export function createSession(
+  scenario: Scenario,
+  playerName: string,
+  npcStyle: Session['npcStyle'] = 'base',
+): Session {
   const first = scenario.steps[0];
   return {
     scenario,
     playerName,
+    npcStyle,
+    aiNoticeShown: false,
     stepIndex: 0,
-    messages: [{ id: 1, from: 'npc', text: interpolate(first.npc, playerName), speaker: first.speaker ?? scenario.npc }],
+    messages: [{ id: 1, from: 'npc', text: npcLine(first, npcStyle, playerName), speaker: first.speaker ?? scenario.npc }],
     turns: [],
     attempts: 0,
     bestAttempt: null,
@@ -75,8 +100,9 @@ export function createSession(scenario: Scenario, playerName: string): Session {
   };
 }
 
-/** NPC reaction: a content-specific branch if one matches, otherwise by rating. */
+/** NPC reaction: the AI's line, a content-specific branch, or one picked by rating. */
 function reactionFor(s: Session, input: string, evaluation: TurnEvaluation): string {
+  if (evaluation.npcReply) return evaluation.npcReply;
   const step = s.scenario.steps[s.stepIndex];
   const tokens = tokenize(input);
   const branch = step.branches?.find((b) => findPhrase(tokens, b.any));
@@ -94,7 +120,7 @@ function completeStep(s: Session, turn: TurnRecord, reaction: string): Session {
   if (nextIndex >= s.scenario.steps.length) return { ...next, status: 'done' };
 
   const nextStep = s.scenario.steps[nextIndex];
-  next = push(next, { from: 'npc', text: interpolate(nextStep.npc, s.playerName), speaker: speakerFor(s, nextIndex) });
+  next = push(next, { from: 'npc', text: npcLine(nextStep, s.npcStyle, s.playerName), speaker: speakerFor(s, nextIndex) });
   return { ...next, stepIndex: nextIndex, attempts: 0, bestAttempt: null, hintLevel: 0, status: 'idle' };
 }
 
@@ -110,20 +136,26 @@ export function sessionReducer(s: Session, action: SessionAction): Session {
       const { evaluation, text } = action;
       // Attach the evaluation to the player's last message.
       const messages = s.messages.map((m, i) => (i === s.messages.length - 1 && m.from === 'player' ? { ...m, evaluation } : m));
-      const base: Session = { ...s, messages, status: 'idle' };
+      let base: Session = { ...s, messages, status: 'idle' };
+      if (evaluation.aiError && !s.aiNoticeShown) {
+        base = push({ ...base, aiNoticeShown: true }, { from: 'system', text: AI_NOTICES[evaluation.aiError], tone: 'info' });
+      }
 
       if (evaluation.language === 'es') {
-        return push(base, { from: 'npc', text: NOT_ENGLISH, speaker: speakerFor(s, s.stepIndex) });
+        return push(base, { from: 'npc', text: evaluation.npcReply ?? NOT_ENGLISH, speaker: speakerFor(s, s.stepIndex) });
       }
 
       if (!evaluation.passed) {
         const step = s.scenario.steps[s.stepIndex];
         const better = !s.bestAttempt || evaluation.score > s.bestAttempt.evaluation.score;
-        const tip = evaluation.missed[0]?.tip;
+        const tip = evaluation.missed[0]?.tip ?? evaluation.ai?.note;
+        // The AI's own clarification, or alternate between the retry line and asking again.
+        const line =
+          evaluation.npcReply ??
+          (s.attempts % 2 === 0 ? interpolate(step.retry, s.playerName) : npcLine(step, s.npcStyle, s.playerName));
         let next = push(
           { ...base, attempts: s.attempts + 1, bestAttempt: better ? { input: text, evaluation } : s.bestAttempt },
-          // Alternate between the clarification line and simply asking again.
-          { from: 'npc', text: interpolate(s.attempts % 2 === 0 ? step.retry : step.npc, s.playerName), speaker: speakerFor(s, s.stepIndex) },
+          { from: 'npc', text: line, speaker: speakerFor(s, s.stepIndex) },
         );
         if (tip) next = push(next, { from: 'system', text: tip, tone: 'tip' });
         return next;

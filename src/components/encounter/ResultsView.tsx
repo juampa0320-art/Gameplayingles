@@ -41,6 +41,7 @@ export function ResultsView({ scenario, summary, spanish, onClose, onReplay }: R
               <p className="mt-0.5 text-xs text-white/70">
                 {reward.baseCoins} base + {reward.bonusCoins} bonus
                 {reward.hintPenalty > 0 && ` − ${reward.hintPenalty} extra hints`}
+                {reward.multiplier !== 1 && ` · ${reward.multiplier > 1 ? 'Challenge' : 'Support'} ×${reward.multiplier}`}
                 {reward.practice && ` · practice ×${PRACTICE_COINS}`}
               </p>
             </div>
@@ -51,6 +52,7 @@ export function ResultsView({ scenario, summary, spanish, onClose, onReplay }: R
               </p>
               <p className="mt-0.5 text-xs text-white/70">
                 {reward.baseXp} base + {reward.bonusXp} performance
+                {reward.multiplier !== 1 && ` · ×${reward.multiplier}`}
                 {reward.practice && ` · practice ×${PRACTICE_XP}`}
               </p>
             </div>
@@ -210,15 +212,29 @@ function UpgradeRow({ index, upgrade: u }: { index: number; upgrade: UpgradeExam
             </ul>
           </div>
         )}
-        {!match && (
-          <Line label="B2 · more natural" className="bg-xp-soft text-xp-ink">
-            “{u.b2}”
-          </Line>
-        )}
-        {match !== 'C2' && (
-          <Line label="C2 · native-like" className="bg-coin-soft text-coin-ink">
-            “{u.c2}”
-          </Line>
+        {u.ai ? (
+          <>
+            <Line label="B2 · your sentence, improved (AI)" className="bg-xp-soft text-xp-ink">
+              “{u.ai.better}”
+            </Line>
+            <Line label="C2 · your sentence, native-like (AI)" className="bg-coin-soft text-coin-ink">
+              “{u.ai.native}”
+            </Line>
+            {u.ai.note && <p className="px-1 text-xs font-semibold leading-snug text-xp-ink">✦ {u.ai.note}</p>}
+          </>
+        ) : (
+          <>
+            {!match && (
+              <Line label="B2 · more natural" className="bg-xp-soft text-xp-ink">
+                “{u.b2}”
+              </Line>
+            )}
+            {match !== 'C2' && (
+              <Line label="C2 · native-like" className="bg-coin-soft text-coin-ink">
+                “{u.c2}”
+              </Line>
+            )}
+          </>
         )}
         <p className="px-1 text-xs leading-snug text-muted">💡 {u.why}</p>
       </div>

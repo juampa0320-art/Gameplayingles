@@ -49,6 +49,7 @@ export const networkingCurveball: Scenario = {
     {
       id: 'introduce',
       npc: "I don't think we've met — Eleanor Hayes. I head up partnerships at the Lumen Foundation.",
+      npcAdvanced: "I don't believe we've been introduced — Eleanor Hayes. I head up partnerships over at the Lumen Foundation.",
       task: {
         en: "Introduce yourself concisely (name + what you do), then ask an engaging, open question about her work — not a yes/no question, and not 'What is your job?'",
         es: "Preséntate de forma concisa (nombre + a qué te dedicas) y haz una pregunta abierta e interesante sobre su trabajo: ni de sí/no, ni 'What is your job?'",
@@ -107,6 +108,7 @@ export const networkingCurveball: Scenario = {
     {
       id: 'pitch',
       npc: "But tell me about you — what's the most exciting thing you're working on right now?",
+      npcAdvanced: "Enough about me, though — what's keeping you up at night, work-wise? The good kind of sleepless, I mean.",
       task: {
         en: "Describe a project with nuance: hedge your claims ('arguably', 'it's early days, but…', 'so far') and use at least one idiom naturally.",
         es: "Describe un proyecto con matices: suaviza tus afirmaciones ('arguably', 'it's early days, but…', 'so far') y usa al menos una expresión idiomática con naturalidad.",
@@ -151,6 +153,7 @@ export const networkingCurveball: Scenario = {
     {
       id: 'curveball',
       npc: "Hmm. Forgive me for being blunt, but haven't programmes like that been tried before — without much success?",
+      npcAdvanced: "Let me play devil's advocate for a second: haven't we seen a dozen programmes like that come and go without much to show for it?",
       task: {
         en: "The curveball! Concede her point gracefully, then push back with nuance — explain what makes your project different. Don't get defensive.",
         es: '¡La pregunta trampa! Concede su punto con elegancia y luego rebate con matices: explica qué hace diferente tu proyecto. No te pongas a la defensiva.',
@@ -207,6 +210,7 @@ export const networkingCurveball: Scenario = {
     {
       id: 'scale',
       npc: 'So what would you actually need to scale it up?',
+      npcAdvanced: "Fair enough. So, hypothetically — what would it actually take to scale it up?",
       task: {
         en: 'Answer briefly, then turn the question around with a sharp, strategic follow-up about her priorities, criteria or challenges.',
         es: 'Responde brevemente y luego dale la vuelta con una pregunta estratégica y aguda sobre sus prioridades, criterios o desafíos.',
@@ -261,6 +265,7 @@ export const networkingCurveball: Scenario = {
     {
       id: 'close',
       npc: "Look, I have to dash — but I'd love to continue this conversation.",
+      npcAdvanced: "Ah — I'm being waved at, so I'm afraid I have to dash. But I'd genuinely like to pick this up again.",
       task: {
         en: 'Close smoothly: suggest a concrete next step and ask for her contact details or a follow-up meeting — natural and professional, not pushy.',
         es: 'Cierra con naturalidad: sugiere un siguiente paso concreto y pide su contacto o una reunión de seguimiento, de forma profesional y sin presionar.',

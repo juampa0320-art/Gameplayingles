@@ -1,8 +1,7 @@
 import { useRef, useState } from 'react';
 import type { Scenario } from '../../types/scenario';
 import { ATTEMPTS_BEFORE_EXAMPLE, MAX_HINT_LEVEL, type Session } from '../../engine/session';
-import { FREE_HINTS, HINT_PENALTY_STEP } from '../../engine/summary';
-import { activeEngine } from '../../engine';
+import { HINT_PENALTY_STEP } from '../../engine/summary';
 import { interpolate } from '../../engine/text';
 import { insertableTerm } from './phrases';
 
@@ -10,13 +9,15 @@ interface ComposerProps {
   scenario: Scenario;
   session: Session;
   spanish: boolean;
+  freeHints: number;
+  engineLabel: string;
   onSend: (text: string) => void;
   onHint: () => void;
   onSkip: () => void;
   onShowResults: () => void;
 }
 
-export function Composer({ scenario, session, spanish, onSend, onHint, onSkip, onShowResults }: ComposerProps) {
+export function Composer({ scenario, session, spanish, freeHints, engineLabel, onSend, onHint, onSkip, onShowResults }: ComposerProps) {
   const [draft, setDraft] = useState('');
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const waiting = session.status === 'waiting';
@@ -39,7 +40,7 @@ export function Composer({ scenario, session, spanish, onSend, onHint, onSkip, o
 
   const step = scenario.steps[session.stepIndex];
   const targets = step.targets.map((id) => scenario.lexicon.find((l) => l.id === id)).filter((l) => l !== undefined);
-  const freeLeft = Math.max(0, FREE_HINTS - session.hintsUsed);
+  const freeLeft = Math.max(0, freeHints - session.hintsUsed);
 
   const submit = () => {
     const text = draft.trim();
@@ -84,7 +85,7 @@ export function Composer({ scenario, session, spanish, onSend, onHint, onSkip, o
             type="button"
             onClick={onHint}
             className={`${chip} bg-coin-soft text-coin-ink hover:brightness-95`}
-            title={`${FREE_HINTS} free hints per scenario; each extra hint removes ${HINT_PENALTY_STEP * 100}% of your bonus coins.`}
+            title={`${freeHints} free hint${freeHints === 1 ? '' : 's'} this encounter; each extra hint removes ${HINT_PENALTY_STEP * 100}% of your bonus coins.`}
           >
             💡 {session.hintLevel === 0 ? 'Need a hint?' : 'Show sentence frame'}
             <span className="font-semibold opacity-80">· {freeLeft > 0 ? `${freeLeft} free` : `−${HINT_PENALTY_STEP * 100}% bonus`}</span>
@@ -145,7 +146,7 @@ export function Composer({ scenario, session, spanish, onSend, onHint, onSkip, o
       </form>
       <p className="mt-1.5 text-[11px] font-semibold text-muted">
         <span className="hidden sm:inline">Enter to send · Shift+Enter for a new line · </span>
-        {activeEngine.label}
+        {engineLabel}
       </p>
     </div>
   );

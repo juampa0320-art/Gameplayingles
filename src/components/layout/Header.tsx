@@ -1,27 +1,37 @@
 import { useRef, useState, type ReactNode } from 'react';
 import { useGame } from '../../store/useGame';
 import { MAX_NAME_LENGTH } from '../../store/gameReducer';
-import { getTier, tierProgress } from '../../data/tiers';
+import { getTier, masteryPercent, nextTierStatus } from '../../data/tiers';
 import { MAX_QOL, qolLevel } from '../../data/qol';
 import { ProgressBar } from '../ui/ProgressBar';
 import { TierBadge } from '../ui/TierBadge';
 import { BoltIcon, CalendarIcon, CoinIcon, LogoMark, PencilIcon, SparkIcon } from '../ui/icons';
 
-export function Header() {
+export function Header({ onOpenSettings }: { onOpenSettings: () => void }) {
   const { state, qol, setName } = useGame();
   const { player } = state;
   const tier = getTier(player.tier);
-  const progress = tierProgress(player.xp, player.tier);
+  const progress = nextTierStatus(player.xp, qol, player.tier);
+  const mastery = masteryPercent(player.xp, qol, player.tier);
   const level = qolLevel(qol);
 
   return (
     <header className="mx-auto max-w-7xl px-4 pt-4 lg:px-6 lg:pt-6">
       <div className="flex items-center gap-3">
         <LogoMark className="size-10 shrink-0" />
-        <div>
+        <div className="flex-1">
           <h1 className="text-xl font-black leading-none tracking-tight sm:text-2xl">Fluent Life</h1>
           <p className="mt-0.5 text-sm font-semibold text-muted">From B1 to C2, one day at a time</p>
         </div>
+        <button
+          type="button"
+          onClick={onOpenSettings}
+          className="inline-flex items-center gap-1.5 rounded-xl bg-white px-3 py-2 text-sm font-black text-ink shadow-sm ring-1 ring-line transition hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-xp"
+        >
+          <span aria-hidden="true">⚙️</span>
+          <span className="hidden sm:inline">Settings</span>
+          <span className="sr-only sm:hidden">Settings</span>
+        </button>
       </div>
 
       <div className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3 rounded-3xl border border-line bg-white p-4 shadow-sm md:grid-cols-[minmax(0,1.7fr)_auto_auto_minmax(0,1.3fr)] md:items-center md:gap-x-6">
@@ -42,21 +52,30 @@ export function Header() {
             </div>
             <ProgressBar
               className="mt-1.5"
-              value={progress.ratio}
+              value={progress.xpRatio}
               color="var(--color-xp)"
               label="Fluency progress to next tier"
             />
-            <p className="mt-1 flex items-center gap-1 text-xs font-semibold text-muted">
+            <p className="mt-1 flex flex-wrap items-center gap-x-1 text-xs font-semibold text-muted">
               <BoltIcon className="size-3.5 text-xp" />
-              <span className="tabular-nums">{player.xp} XP</span>
+              <span className="tabular-nums">{player.xp.toLocaleString()} XP</span>
               <span aria-hidden="true">·</span>
               {progress.next ? (
-                <span>
-                  {progress.remaining} to {progress.next.id}
-                </span>
+                progress.xpMet && !progress.qolMet ? (
+                  <span className="font-bold text-qol-ink">
+                    XP ready for {progress.next.id} — reach QoL {progress.next.minQol} to level up
+                  </span>
+                ) : (
+                  <span>
+                    {progress.xpRemaining.toLocaleString()} to {progress.next.id}
+                    {!progress.qolMet && ` · QoL ${progress.next.minQol} needed`}
+                  </span>
+                )
               ) : (
                 <span>Top tier reached</span>
               )}
+              <span aria-hidden="true">·</span>
+              <span className="font-bold text-ink">C2 mastery {mastery}%</span>
             </p>
           </div>
         </div>

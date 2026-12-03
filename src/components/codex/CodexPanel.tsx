@@ -4,7 +4,9 @@ import { useGame } from '../../store/useGame';
 import { SCENARIOS, SCENARIOS_BY_ID } from '../../data/scenarios';
 import { QUESTION_TYPE_LABELS } from '../../engine/questions';
 import { normalize } from '../../engine/text';
-import { usePersistentToggle } from '../../hooks/usePersistentToggle';
+import { prefsStore, usePrefs } from '../../store/prefs';
+import { MAX_BOX } from '../../engine/review';
+import type { SrsState } from '../../types/game';
 import { Segmented } from '../ui/Segmented';
 import { SpanishToggle } from '../ui/SpanishToggle';
 import { LevelBadge } from '../ui/LevelBadge';
@@ -21,7 +23,9 @@ export function CodexPanel({ onGoToQuests }: { onGoToQuests: () => void }) {
   const { state } = useGame();
   const [section, setSection] = useState<Section>('words');
   const [query, setQuery] = useState('');
-  const [spanish, setSpanish] = usePersistentToggle('fluent-life:spanish-help');
+  const spanish = usePrefs().spanishHelp;
+  const setSpanish = (on: boolean) => prefsStore.update({ spanishHelp: on });
+  const day = state.player.day;
 
   const words = useMemo(() => Object.values(state.codex.vocabulary).sort(byRecency), [state.codex.vocabulary]);
   const patterns = useMemo(() => Object.values(state.codex.questions).sort(byRecency), [state.codex.questions]);
@@ -95,8 +99,8 @@ export function CodexPanel({ onGoToQuests }: { onGoToQuests: () => void }) {
 
       <ul className="mt-3 grid gap-2.5 sm:grid-cols-2">
         {section === 'words'
-          ? visibleWords.map((w) => <WordCard key={w.id} entry={w} spanish={spanish} />)
-          : visiblePatterns.map((p) => <PatternCard key={p.id} entry={p} spanish={spanish} />)}
+          ? visibleWords.map((w) => <WordCard key={w.id} entry={w} spanish={spanish} day={day} />)
+          : visiblePatterns.map((p) => <PatternCard key={p.id} entry={p} spanish={spanish} day={day} />)}
       </ul>
       {(section === 'words' ? visibleWords : visiblePatterns).length === 0 && (
         <p className="py-6 text-center text-sm font-semibold text-muted">Nothing matches “{query}”.</p>
@@ -113,6 +117,20 @@ function Usage({ timesUsed }: { timesUsed: number }) {
   );
 }
 
+/** Spaced-review strength (Leitner box) and when the item comes back. */
+function Strength({ srs, day }: { srs: SrsState; day: number }) {
+  return (
+    <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-muted" title={`Review box ${srs.box} of ${MAX_BOX}`}>
+      <span className="inline-flex gap-0.5" aria-hidden="true">
+        {Array.from({ length: MAX_BOX }, (_, i) => (
+          <span key={i} className={`size-1.5 rounded-full ${i < srs.box ? 'bg-qol' : 'bg-ink/15'}`} />
+        ))}
+      </span>
+      <span>{srs.due <= day ? 'Review due' : `Review Day ${srs.due}`}</span>
+    </span>
+  );
+}
+
 function Source({ scenarioId, day }: { scenarioId: string; day: number }) {
   const scenario = SCENARIOS_BY_ID[scenarioId as keyof typeof SCENARIOS_BY_ID];
   return (
@@ -122,7 +140,7 @@ function Source({ scenarioId, day }: { scenarioId: string; day: number }) {
   );
 }
 
-function WordCard({ entry, spanish }: { entry: VocabEntry; spanish: boolean }) {
+function WordCard({ entry, spanish, day }: { entry: VocabEntry; spanish: boolean; day: number }) {
   return (
     <li className="flex flex-col rounded-2xl border border-line bg-white p-3.5">
       <div className="flex items-start justify-between gap-2">
@@ -136,11 +154,14 @@ function WordCard({ entry, spanish }: { entry: VocabEntry; spanish: boolean }) {
         <Source scenarioId={entry.sourceScenarioId} day={entry.addedOnDay} />
         <Usage timesUsed={entry.timesUsed} />
       </div>
+      <div className="mt-1.5 border-t border-line pt-1.5">
+        <Strength srs={entry.srs} day={day} />
+      </div>
     </li>
   );
 }
 
-function PatternCard({ entry, spanish }: { entry: QuestionPatternEntry; spanish: boolean }) {
+function PatternCard({ entry, spanish, day }: { entry: QuestionPatternEntry; spanish: boolean; day: number }) {
   return (
     <li className="flex flex-col rounded-2xl border border-line bg-white p-3.5">
       <div className="flex items-start justify-between gap-2">
@@ -153,6 +174,9 @@ function PatternCard({ entry, spanish }: { entry: QuestionPatternEntry; spanish:
       <div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-2.5">
         <Source scenarioId={entry.sourceScenarioId} day={entry.addedOnDay} />
         <Usage timesUsed={entry.timesUsed} />
+      </div>
+      <div className="mt-1.5 border-t border-line pt-1.5">
+        <Strength srs={entry.srs} day={day} />
       </div>
     </li>
   );
