@@ -2,6 +2,7 @@
 // Core domain types for Fluent Life.
 // Everything persisted to localStorage is described here.
 // ─────────────────────────────────────────────────────────────
+import type { QuestionType, ScenarioId } from './scenario';
 
 /** CEFR progression tiers, from the starting level to mastery. */
 export type CefrTier = 'B1' | 'B1+/B2' | 'B2+' | 'C1' | 'C2';
@@ -55,50 +56,48 @@ export interface Upgrade {
   requires?: UpgradeId;
 }
 
-// ── Codex (filled in Phase 2) ────────────────────────────────
+// ── Codex ─────────────────────────────────────────────────
+// Entries are stored as full snapshots so the Codex stays readable
+// even if scenario content changes later.
 
 export interface VocabEntry {
   id: string;
   term: string;
   meaning: string;
-  example?: string;
+  meaningEs: string;
+  example: string;
   tier: CefrTier;
-  sourceQuestId?: string;
+  sourceScenarioId: string;
   addedOnDay: number;
-  /** 0–5 spaced-repetition strength. */
-  mastery: number;
+  /** How many encounters the player actually used it in. */
+  timesUsed: number;
 }
 
-export interface QuestionEntry {
+export interface QuestionPatternEntry {
   id: string;
-  prompt: string;
-  answer: string;
+  pattern: string;
+  type: QuestionType;
+  use: string;
+  useEs: string;
+  example: string;
   tier: CefrTier;
-  sourceQuestId?: string;
+  sourceScenarioId: string;
   addedOnDay: number;
-  timesSeen: number;
-  timesCorrect: number;
+  timesUsed: number;
 }
 
 export interface Codex {
   vocabulary: Record<string, VocabEntry>;
-  questions: Record<string, QuestionEntry>;
+  questions: Record<string, QuestionPatternEntry>;
 }
 
-// ── Quests (preview only in Phase 1) ─────────────────────────
+// ── Scenario progress ────────────────────────────────────────
 
-export interface QuestPreview {
-  id: string;
-  title: string;
-  location: string;
-  icon: string;
-  tier: CefrTier;
-  premise: string;
-  /** The NPC's opening line, shown as a teaser. */
-  openingLine: string;
-  npc: string;
-  skills: string[];
-  reward: { coins: number; xp: number };
+export interface ScenarioProgress {
+  completions: number;
+  bestStars: number;
+  bestScore: number;
+  lastPlayedDay: number;
 }
 
 // ── Global state ─────────────────────────────────────────────
@@ -120,4 +119,7 @@ export interface GameState {
     owned: UpgradeId[];
   };
   codex: Codex;
+  progress: {
+    scenarios: Partial<Record<ScenarioId, ScenarioProgress>>;
+  };
 }

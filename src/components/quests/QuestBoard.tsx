@@ -1,93 +1,120 @@
-import type { CefrTier, QuestPreview } from '../../types/game';
+import type { CefrTier } from '../../types/game';
+import type { Scenario, ScenarioId } from '../../types/scenario';
 import { useGame } from '../../store/useGame';
-import { SAMPLE_QUESTS } from '../../data/quests';
+import { SCENARIOS } from '../../data/scenarios';
 import { tierIndex } from '../../data/tiers';
-import { TierBadge } from '../ui/TierBadge';
-import { BoltIcon, CoinIcon, LockIcon } from '../ui/icons';
+import { LevelBadge } from '../ui/LevelBadge';
+import { Stars } from '../ui/Stars';
+import { BoltIcon, CheckIcon, CoinIcon } from '../ui/icons';
 
 function fitLabel(quest: CefrTier, player: CefrTier) {
   const diff = tierIndex(quest) - tierIndex(player);
   if (diff < 0) return { text: 'Warm-up', className: 'bg-sand text-muted' };
   if (diff === 0) return { text: 'Your level', className: 'bg-qol-soft text-qol-ink' };
-  return { text: 'Stretch goal', className: 'bg-coral-soft text-[#a3391d]' };
+  return { text: 'Stretch goal', className: 'bg-coral-soft text-coral-ink' };
 }
 
-export function QuestBoard() {
+interface QuestBoardProps {
+  onPlay: (id: ScenarioId) => void;
+  onEndDay: () => void;
+}
+
+export function QuestBoard({ onPlay, onEndDay }: QuestBoardProps) {
   const { state } = useGame();
   const { day, tier } = state.player;
+  const doneToday = SCENARIOS.filter((s) => state.progress.scenarios[s.id]?.lastPlayedDay === day).length;
 
   return (
-    <section aria-labelledby="quests-title" className="rounded-3xl border border-line bg-white p-4 shadow-sm sm:p-5">
+    <section aria-labelledby="quests-title">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 id="quests-title" className="text-lg font-black leading-tight">
             Daily Quests <span className="text-muted">· Day {day}</span>
           </h2>
-          <p className="text-sm text-muted">Real-life scenarios in English. Finish them to earn coins and Fluency XP.</p>
+          <p className="text-sm text-muted">
+            Real conversations in English. Earn coins and Fluency XP —{' '}
+            <span className="font-bold text-ink">
+              {doneToday}/{SCENARIOS.length} done today
+            </span>
+            .
+          </p>
         </div>
-        <span className="inline-flex items-center gap-1.5 rounded-full bg-xp-soft px-3 py-1 text-xs font-black text-xp-ink">
-          <LockIcon className="size-3.5" />
-          Coming in Phase 2
-        </span>
+        <button
+          type="button"
+          onClick={onEndDay}
+          title="Sleep and start the next day: every quest pays full rewards again."
+          className="inline-flex items-center gap-1.5 rounded-xl bg-ink px-3 py-2 text-sm font-black text-white shadow-sm transition hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-xp"
+        >
+          <span aria-hidden="true">🌙</span> End day
+        </button>
       </div>
 
-      <ul className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-        {SAMPLE_QUESTS.map((q) => (
-          <QuestCard key={q.id} quest={q} playerTier={tier} />
+      <ul className="mt-4 grid gap-3 sm:grid-cols-2">
+        {SCENARIOS.map((s) => (
+          <QuestCard key={s.id} scenario={s} playerTier={tier} day={day} onPlay={() => onPlay(s.id)} />
         ))}
       </ul>
     </section>
   );
 }
 
-function QuestCard({ quest, playerTier }: { quest: QuestPreview; playerTier: CefrTier }) {
-  const fit = fitLabel(quest.tier, playerTier);
+function QuestCard({ scenario, playerTier, day, onPlay }: { scenario: Scenario; playerTier: CefrTier; day: number; onPlay: () => void }) {
+  const { state } = useGame();
+  const progress = state.progress.scenarios[scenario.id];
+  const doneToday = progress?.lastPlayedDay === day;
+  const fit = fitLabel(scenario.tier, playerTier);
+  const { reward } = scenario;
+
   return (
-    <li className="flex flex-col rounded-2xl border border-line bg-cream/60 p-4">
+    <li className={`flex flex-col rounded-2xl border p-4 ${doneToday ? 'border-qol/30 bg-qol-soft/30' : 'border-line bg-cream/60'}`}>
       <div className="flex items-start gap-3">
         <div className="grid size-11 shrink-0 place-items-center rounded-xl bg-white text-2xl shadow-sm" aria-hidden="true">
-          {quest.icon}
+          {scenario.icon}
         </div>
-        <div className="min-w-0">
-          <h3 className="font-extrabold leading-tight">{quest.title}</h3>
-          <p className="text-xs font-semibold text-muted">{quest.location}</p>
+        <div className="min-w-0 flex-1">
+          <h3 className="font-extrabold leading-tight">{scenario.title}</h3>
+          <p className="text-xs font-semibold text-muted">{scenario.location}</p>
           <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
-            <TierBadge tier={quest.tier} />
+            <LevelBadge tier={scenario.tier} label={scenario.levelLabel} />
             <span className={`rounded-full px-2 py-0.5 text-[11px] font-black ${fit.className}`}>{fit.text}</span>
+            {progress && <Stars count={progress.bestStars} className="size-3.5" />}
           </div>
         </div>
       </div>
 
-      <p className="mt-3 text-sm leading-snug text-muted">{quest.premise}</p>
-
-      <figure className="mt-3 rounded-xl rounded-tl-sm border border-line bg-white px-3 py-2">
-        <figcaption className="text-[11px] font-black uppercase tracking-wide text-muted">{quest.npc}</figcaption>
-        <blockquote className="text-sm font-semibold italic leading-snug">“{quest.openingLine}”</blockquote>
-      </figure>
+      <p className="mt-3 text-sm leading-snug text-muted">{scenario.premise.en}</p>
 
       <div className="mt-3 flex flex-wrap gap-1.5">
-        {quest.skills.map((s) => (
-          <span key={s} className="rounded-full bg-white px-2 py-0.5 text-[11px] font-bold text-muted ring-1 ring-line">
-            {s}
+        {scenario.focus.map((f) => (
+          <span key={f} className="rounded-full bg-white px-2 py-0.5 text-[11px] font-bold text-muted ring-1 ring-line">
+            {f}
           </span>
         ))}
       </div>
 
       <div className="mt-auto flex items-center justify-between gap-2 pt-4">
-        <div className="flex items-center gap-3 text-sm font-black">
+        <div className="text-sm font-black">
           <span className="inline-flex items-center gap-1 tabular-nums">
-            <CoinIcon /> {quest.reward.coins}
+            <CoinIcon /> {reward.coins}–{reward.coins + reward.bonusCoins}
           </span>
-          <span className="inline-flex items-center gap-1 text-xp-ink tabular-nums">
-            <BoltIcon className="size-4" /> {quest.reward.xp} XP
+          <span className="ml-3 inline-flex items-center gap-1 text-xp-ink tabular-nums">
+            <BoltIcon className="size-4" /> {reward.xp}+ XP
           </span>
+          {doneToday && (
+            <p className="mt-0.5 inline-flex items-center gap-1 text-[11px] font-bold text-qol-ink">
+              <CheckIcon className="size-3" /> Done today · practice pays less
+            </p>
+          )}
         </div>
         <button
           type="button"
-          disabled
-          className="inline-flex cursor-not-allowed items-center gap-1 rounded-xl bg-ink/10 px-3 py-1.5 text-xs font-black text-ink/50"
+          onClick={onPlay}
+          aria-label={`${doneToday ? 'Practice' : progress ? 'Replay' : 'Play'} ${scenario.title}`}
+          className={`shrink-0 rounded-xl px-4 py-2 text-sm font-black shadow-sm transition hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-xp ${
+            doneToday ? 'bg-white text-ink ring-1 ring-line' : 'bg-coral-strong text-white'
+          }`}
         >
-          <LockIcon className="size-3.5" /> Start
+          {doneToday ? 'Practice' : progress ? 'Replay' : 'Play'} →
         </button>
       </div>
     </li>

@@ -1,6 +1,7 @@
 import type { GameState } from '../types/game';
 
-export const SAVE_VERSION = 1;
+/** v1: Phase 1 · v2: scenario progress + Codex entries (Phase 2). */
+export const SAVE_VERSION = 2;
 export const STARTING_COINS = 120;
 
 export const createInitialState = (): GameState => ({
@@ -14,4 +15,5 @@ export const createInitialState = (): GameState => ({
   },
   inventory: { owned: [] },
   codex: { vocabulary: {}, questions: {} },
+  progress: { scenarios: {} },
 });

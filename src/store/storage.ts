@@ -1,6 +1,9 @@
-import type { CefrTier, Codex, GameState } from '../types/game';
+import type { CefrTier, Codex, GameState, QuestionPatternEntry, ScenarioProgress, VocabEntry } from '../types/game';
+import type { QuestionType, ScenarioId } from '../types/scenario';
 import { isUpgradeId } from '../data/upgrades';
+import { isScenarioId } from '../data/scenarios';
 import { TIERS, tierForXp } from '../data/tiers';
+import { QUESTION_TYPE_LABELS } from '../engine/questions';
 import { createInitialState, SAVE_VERSION } from './initialState';
 import { MAX_NAME_LENGTH } from './gameReducer';
 
@@ -13,6 +16,71 @@ const toCount = (v: unknown, fallback: number, min = 0): number =>
   typeof v === 'number' && Number.isFinite(v) ? Math.max(min, Math.round(v)) : fallback;
 
 const isTier = (v: unknown): v is CefrTier => TIERS.some((t) => t.id === v);
+
+const isQuestionType = (v: unknown): v is QuestionType => typeof v === 'string' && v in QUESTION_TYPE_LABELS;
+
+const str = (v: unknown, fallback = ''): string => (typeof v === 'string' ? v : fallback);
+
+/** Keeps only well-formed entries of a Codex section. */
+function sanitizeEntries<T>(raw: unknown, build: (id: string, e: Record<string, unknown>) => T | null): Record<string, T> {
+  const out: Record<string, T> = {};
+  if (!isRecord(raw)) return out;
+  for (const [id, e] of Object.entries(raw)) {
+    const entry = isRecord(e) ? build(id, e) : null;
+    if (entry) out[id] = entry;
+  }
+  return out;
+}
+
+const sanitizeVocab = (raw: unknown) =>
+  sanitizeEntries<VocabEntry>(raw, (id, e) =>
+    typeof e.term === 'string' && typeof e.meaning === 'string'
+      ? {
+          id,
+          term: e.term,
+          meaning: e.meaning,
+          meaningEs: str(e.meaningEs),
+          example: str(e.example),
+          tier: isTier(e.tier) ? e.tier : 'B1',
+          sourceScenarioId: str(e.sourceScenarioId),
+          addedOnDay: toCount(e.addedOnDay, 1, 1),
+          timesUsed: toCount(e.timesUsed, 0),
+        }
+      : null,
+  );
+
+const sanitizePatterns = (raw: unknown) =>
+  sanitizeEntries<QuestionPatternEntry>(raw, (id, e) =>
+    typeof e.pattern === 'string' && isQuestionType(e.type)
+      ? {
+          id,
+          pattern: e.pattern,
+          type: e.type,
+          use: str(e.use),
+          useEs: str(e.useEs),
+          example: str(e.example),
+          tier: isTier(e.tier) ? e.tier : 'B1',
+          sourceScenarioId: str(e.sourceScenarioId),
+          addedOnDay: toCount(e.addedOnDay, 1, 1),
+          timesUsed: toCount(e.timesUsed, 0),
+        }
+      : null,
+  );
+
+function sanitizeProgress(raw: unknown): Partial<Record<ScenarioId, ScenarioProgress>> {
+  const out: Partial<Record<ScenarioId, ScenarioProgress>> = {};
+  if (!isRecord(raw)) return out;
+  for (const [id, p] of Object.entries(raw)) {
+    if (!isScenarioId(id) || !isRecord(p)) continue;
+    out[id] = {
+      completions: toCount(p.completions, 0),
+      bestStars: Math.min(3, toCount(p.bestStars, 0)),
+      bestScore: Math.min(100, toCount(p.bestScore, 0)),
+      lastPlayedDay: toCount(p.lastPlayedDay, 0),
+    };
+  }
+  return out;
+}
 
 /**
  * Turns whatever is in storage into a valid GameState.
@@ -32,6 +100,7 @@ export function sanitize(raw: unknown): GameState {
   const owned = Array.isArray(inv.owned) ? [...new Set(inv.owned.filter(isUpgradeId))] : [];
 
   const codex = isRecord(raw.codex) ? raw.codex : {};
+  const progress = isRecord(raw.progress) ? raw.progress : {};
 
   return {
     version: SAVE_VERSION,
@@ -44,9 +113,10 @@ export function sanitize(raw: unknown): GameState {
     },
     inventory: { owned },
     codex: {
-      vocabulary: (isRecord(codex.vocabulary) ? codex.vocabulary : {}) as Codex['vocabulary'],
-      questions: (isRecord(codex.questions) ? codex.questions : {}) as Codex['questions'],
-    },
+      vocabulary: sanitizeVocab(codex.vocabulary),
+      questions: sanitizePatterns(codex.questions),
+    } satisfies Codex,
+    progress: { scenarios: sanitizeProgress(progress.scenarios) },
   };
 }
 
