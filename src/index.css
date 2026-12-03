@@ -1,0 +1,130 @@
+@import "tailwindcss";
+
+/* Phones/tablets tall enough to keep the scene pinned while shopping. */
+@custom-variant tall-mobile (@media (max-width: 1023.98px) and (min-height: 560px));
+
+@theme {
+  --font-sans: "Nunito Variable", ui-sans-serif, system-ui, sans-serif;
+
+  --color-cream: #fbf6ee;
+  --color-sand: #f3eadc;
+  --color-line: #ebe1d1;
+  --color-ink: #23264a;
+  --color-muted: #63678a;
+
+  --color-coin: #f2b01e;
+  --color-coin-soft: #fff3d1;
+  --color-coin-ink: #7a4f00;
+
+  --color-qol: #1fa98f;
+  --color-qol-soft: #dcf5ee;
+  --color-qol-ink: #0b6e5c;
+
+  --color-xp: #6d5dfc;
+  --color-xp-soft: #ecebff;
+  --color-xp-ink: #4535c9;
+
+  --color-coral: #ff7a59;
+  --color-coral-soft: #ffe8e0;
+}
+
+html {
+  background: var(--color-cream);
+  color-scheme: light;
+}
+
+body {
+  font-family: var(--font-sans);
+  color: var(--color-ink);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ── Scene animations (SVG) ─────────────────────────────── */
+
+@keyframes pop-in {
+  0% { transform: translateY(14px) scale(0.35); opacity: 0; }
+  60% { transform: translateY(-4px) scale(1.06); opacity: 1; }
+  100% { transform: none; opacity: 1; }
+}
+.scene-pop {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: pop-in 700ms cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+}
+
+@keyframes fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+.scene-fade { animation: fade-in 900ms ease-out both; }
+
+@keyframes sparkle {
+  0% { transform: translate(0, 0) scale(0) rotate(0deg); opacity: 1; }
+  70% { opacity: 1; }
+  100% { transform: translate(var(--dx), var(--dy)) scale(1) rotate(90deg); opacity: 0; }
+}
+.scene-sparkle {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: sparkle 950ms ease-out both;
+}
+
+@keyframes ring {
+  from { transform: scale(0.2); opacity: 0.8; }
+  to { transform: scale(1.7); opacity: 0; }
+}
+.scene-ring {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: ring 800ms ease-out both;
+}
+
+@keyframes steam {
+  0% { transform: translateY(4px); opacity: 0; }
+  40% { opacity: 0.8; }
+  100% { transform: translateY(-16px); opacity: 0; }
+}
+.scene-steam { animation: steam 2.6s ease-in-out infinite; }
+
+@keyframes twinkle {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.4; }
+}
+.scene-twinkle { animation: twinkle 2.4s ease-in-out infinite; }
+
+@keyframes idle-bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-2px); }
+}
+.char-idle { animation: idle-bob 3.6s ease-in-out infinite; }
+
+@keyframes hop {
+  0%, 100% { transform: translateY(0); }
+  30% { transform: translateY(-16px); }
+  55% { transform: translateY(0); }
+  72% { transform: translateY(-5px); }
+}
+.char-hop { animation: hop 750ms ease-out both; }
+
+/* ── UI animations ──────────────────────────────────────── */
+
+@keyframes bump {
+  0% { transform: scale(1); }
+  40% { transform: scale(1.2); }
+  100% { transform: scale(1); }
+}
+.ui-bump { display: inline-block; animation: bump 420ms ease-out; }
+
+@keyframes toast-in {
+  from { transform: translateY(12px) scale(0.96); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+.ui-toast { animation: toast-in 260ms ease-out both; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+  }
+}
