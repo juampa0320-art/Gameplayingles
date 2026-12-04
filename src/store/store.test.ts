@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { GameState } from '../types/game';
 import { SCENARIOS_BY_ID } from '../data/scenarios';
 import { codexUnlocks, summarizeEncounter } from '../engine/summary';
-import { createInitialState } from './initialState';
+import { createInitialState, SAVE_VERSION } from './initialState';
 import { gameReducer, type ScenarioCompletion } from './gameReducer';
 import { sanitize } from './storage';
 
@@ -38,7 +38,7 @@ describe('save migration', () => {
       codex: { vocabulary: {}, questions: {} },
     };
     const s = sanitize(v1);
-    expect(s.version).toBe(3);
+    expect(s.version).toBe(SAVE_VERSION);
     expect(s.player).toMatchObject({ name: 'Juan', coins: 300, day: 2 });
     expect(s.inventory.owned).toEqual(['plants', 'bike']);
     expect(s.progress.scenarios).toEqual({});

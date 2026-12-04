@@ -47,7 +47,7 @@ function sanitizeSrs(raw: unknown, addedOnDay: number): SrsState {
 }
 
 const MODES: DifficultyMode[] = ['support', 'standard', 'challenge'];
-const CHALLENGE_KINDS: ChallengeKind[] = ['indirect', 'questions', 'codex-reuse', 'low-hints', 'three-stars', 'first-try', 'review', 'stretch'];
+const CHALLENGE_KINDS: ChallengeKind[] = ['indirect', 'questions', 'codex-reuse', 'low-hints', 'three-stars', 'first-try', 'review', 'stretch', 'lab'];
 
 function sanitizeSessions(raw: unknown): SessionStat[] {
   if (!Array.isArray(raw)) return [];
@@ -178,6 +178,7 @@ export function sanitize(raw: unknown): GameState {
   const stats = isRecord(raw.stats) ? raw.stats : {};
   const daily = isRecord(raw.daily) ? raw.daily : {};
   const review = isRecord(raw.review) ? raw.review : {};
+  const practice = isRecord(raw.practice) ? raw.practice : {};
   const day = toCount(p.day, base.player.day, 1);
   const qol = computeQol(owned);
   const earned = tierFor(xp, qol);
@@ -205,9 +206,17 @@ export function sanitize(raw: unknown): GameState {
       scenariosCompleted: toCount(stats.scenariosCompleted, 0),
       reviewsCompleted: toCount(stats.reviewsCompleted, 0),
       itemsReviewed: toCount(stats.itemsReviewed, 0),
+      drillsCompleted: toCount(stats.drillsCompleted, 0),
+      chatMessages: toCount(stats.chatMessages, 0),
     },
     daily: { day, challenges: challenges ?? generateChallenges(day, tierIndex(tier), hasCodex) },
     review: { lastDay: toCount(review.lastDay, 0) },
+    practice: {
+      listeningDay: toCount(practice.listeningDay, 0),
+      speakingDay: toCount(practice.speakingDay, 0),
+      chatDay: toCount(practice.chatDay, 0),
+      chatRewardedToday: toCount(practice.chatRewardedToday, 0),
+    },
   };
 }
 

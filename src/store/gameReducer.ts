@@ -1,9 +1,12 @@
-import type { Codex, DailyChallenge, GameState, PlayerStats, SessionStat, UpgradeId } from '../types/game';
+import type { Codex, DailyChallenge, GameState, PlayerStats, SessionStat, UpgradeId, VocabEntry } from '../types/game';
 import type { ScenarioId } from '../types/scenario';
 import type { CodexUnlocks } from '../engine/summary';
 import type { EncounterMetrics } from '../engine/challenges';
 import type { ReviewResult } from '../engine/review';
-import { applyEncounter, applyReview, generateChallenges } from '../engine/challenges';
+import { applyDrill, applyEncounter, applyReview, generateChallenges } from '../engine/challenges';
+import { drillReward, type DrillKind } from '../engine/practice';
+import { CHAT_COINS_PER_MESSAGE, CHAT_DAILY_CAP, CHAT_XP_PER_MESSAGE, countsForReward, type ChatWord } from '../ai/chat';
+import { normalize } from '../engine/text';
 import { newSrs, nextSrs } from '../engine/review';
 import { UPGRADES_BY_ID } from '../data/upgrades';
 import { computeQol } from '../data/qol';
@@ -30,6 +33,14 @@ export interface ReviewCompletion {
   extraPractice: boolean;
 }
 
+export interface DrillCompletion {
+  kind: DrillKind;
+  passed: number;
+  total: number;
+  /** 0–1 average word accuracy over the drill. */
+  accuracy: number;
+}
+
 export type GameAction =
   | { type: 'SET_NAME'; name: string }
   | { type: 'BUY_UPGRADE'; id: UpgradeId }
@@ -37,6 +48,9 @@ export type GameAction =
   | { type: 'ADD_XP'; amount: number }
   | { type: 'COMPLETE_SCENARIO'; completion: ScenarioCompletion }
   | { type: 'COMPLETE_REVIEW'; review: ReviewCompletion }
+  | { type: 'COMPLETE_DRILL'; drill: DrillCompletion }
+  | { type: 'CHAT_MESSAGE'; text: string }
+  | { type: 'SAVE_WORD'; word: ChatWord }
   | { type: 'END_DAY' }
   | { type: 'IMPORT_SAVE'; state: GameState }
   | { type: 'RESET' };
@@ -105,6 +119,23 @@ function applyReviewResults(codex: Codex, results: readonly ReviewResult[], day:
   }
   return { vocabulary, questions };
 }
+
+/** Full drill rewards once per kind per in-game day. */
+export const drillDayKey = (kind: DrillKind): 'listeningDay' | 'speakingDay' =>
+  kind === 'listening' ? 'listeningDay' : 'speakingDay';
+
+/** Rewarded free-chat messages so far today. */
+export const chatRewardedToday = (state: GameState) =>
+  state.practice.chatDay === state.player.day ? state.practice.chatRewardedToday : 0;
+
+/** Codex id for a word saved from free chat. */
+export const chatWordId = (term: string) => `chat:${normalize(term).replace(/\s+/g, '-')}`;
+
+/** True when the Codex already has this word (from any source). */
+export const codexHasTerm = (codex: Codex, term: string) => {
+  const key = normalize(term);
+  return Object.values(codex.vocabulary).some((v) => normalize(v.term) === key);
+};
 
 const hasCodex = (codex: Codex) =>
   Object.keys(codex.vocabulary).length + Object.keys(codex.questions).length > 0;
@@ -191,6 +222,55 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
         daily: { ...state.daily, challenges },
         review: { lastDay: extraPractice ? state.review.lastDay : day },
       };
+    }
+
+    case 'COMPLETE_DRILL': {
+      const { kind, passed, total, accuracy } = action.drill;
+      if (total <= 0) return state;
+      const { day } = state.player;
+      const dayKey = drillDayKey(kind);
+      const repeat = state.practice[dayKey] === day;
+      const earned = drillReward(kind, Math.min(passed, total), total, repeat);
+      const challenges = applyDrill(state.daily.challenges, accuracy);
+      const bonus = challengePayout(state.daily.challenges, challenges);
+      return {
+        ...state,
+        player: reward(state, earned.coins + bonus.coins, earned.xp + bonus.xp),
+        stats: { ...state.stats, drillsCompleted: state.stats.drillsCompleted + 1 },
+        daily: { ...state.daily, challenges },
+        practice: { ...state.practice, [dayKey]: day },
+      };
+    }
+
+    case 'CHAT_MESSAGE': {
+      const { day } = state.player;
+      const today = chatRewardedToday(state);
+      const rewarded = countsForReward(action.text) && today < CHAT_DAILY_CAP;
+      return {
+        ...state,
+        player: rewarded ? reward(state, CHAT_COINS_PER_MESSAGE, CHAT_XP_PER_MESSAGE) : state.player,
+        stats: { ...state.stats, chatMessages: state.stats.chatMessages + 1 },
+        practice: { ...state.practice, chatDay: day, chatRewardedToday: today + (rewarded ? 1 : 0) },
+      };
+    }
+
+    case 'SAVE_WORD': {
+      const { term, meaning, meaningEs, example } = action.word;
+      if (!term.trim() || !meaning.trim() || codexHasTerm(state.codex, term)) return state;
+      const { day, tier } = state.player;
+      const entry: VocabEntry = {
+        id: chatWordId(term),
+        term: term.trim(),
+        meaning: meaning.trim(),
+        meaningEs: meaningEs.trim(),
+        example: example.trim(),
+        tier,
+        sourceScenarioId: 'free-chat',
+        addedOnDay: day,
+        timesUsed: 0,
+        srs: newSrs(day),
+      };
+      return { ...state, codex: { ...state.codex, vocabulary: { ...state.codex.vocabulary, [entry.id]: entry } } };
     }
 
     case 'END_DAY': {

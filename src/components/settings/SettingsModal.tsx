@@ -7,6 +7,8 @@ import { clearApiKey, getApiKey, prefsStore, saveApiKey, usePrefs } from '../../
 import { useGame } from '../../store/useGame';
 import { sanitize } from '../../store/storage';
 import { Modal } from '../ui/Modal';
+import { useTts, useVoices } from '../../hooks/useSpeech';
+import { sttSupported } from '../../speech/stt';
 
 const ERROR_TEXT: Record<AiErrorKind, string> = {
   auth: 'That key was rejected. Check that you copied the whole key.',
@@ -89,7 +91,7 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
         <Section
           title="AI conversation partner"
           badge="Optional"
-          description="Add a Claude API key for live, unscripted character replies and personalised B1 → C2 feedback on every sentence. Without a key, the built-in coach works fully offline."
+          description="Add a Claude API key for live, unscripted character replies, free conversations with AI partners, and personalised B1 → C2 feedback on every sentence. Without a key, the built-in coach works fully offline."
         >
           <label className="flex items-center justify-between gap-3 rounded-2xl bg-sand/60 px-3.5 py-3">
             <span>
@@ -264,6 +266,8 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
           </label>
         </Section>
 
+        <VoiceSection />
+
         <Section title="Your progress" description="Progress saves automatically in this browser. Export it to move to another device.">
           <div className="flex flex-wrap gap-2">
             <button type="button" onClick={exportSave} className={btnSecondary}>
@@ -318,6 +322,148 @@ function Section({ title, badge, description, children }: { title: string; badge
       <p className="mt-0.5 text-sm text-muted">{description}</p>
       <div className="mt-3">{children}</div>
     </section>
+  );
+}
+
+const RATES = [
+  { value: 0.75, label: '🐢 Slow' },
+  { value: 0.9, label: 'Relaxed' },
+  { value: 1, label: 'Natural' },
+];
+
+function VoiceSection() {
+  const { voice } = usePrefs();
+  const voices = useVoices();
+  const tts = useTts();
+  const mic = sttSupported();
+  return (
+    <Section
+      title="Voice & listening"
+      description="Hear every line with your device's built-in voices and answer out loud. Free, no key needed."
+    >
+      <p className="rounded-xl bg-sand/60 px-3 py-2 text-xs font-semibold text-muted">
+        🔊 Speech output: {tts.supported ? <b className="text-qol-ink">available</b> : <b className="text-red-700">not available here</b>} ·
+        🎙️ Speech input: {mic ? <b className="text-qol-ink">available</b> : <b className="text-coin-ink">not in this browser (use Chrome, Edge or Safari)</b>}
+      </p>
+      <Toggle
+        title="Read character lines aloud"
+        detail="Characters speak as soon as they reply. You can also tap 🔊 on any line."
+        checked={voice.autoPlay}
+        disabled={!tts.supported}
+        onChange={(autoPlay) => prefsStore.update({ voice: { autoPlay } })}
+      />
+      <Toggle
+        title="Listen first"
+        detail="Hide each new line until you choose to read it — real listening practice."
+        checked={voice.listenFirst}
+        disabled={!tts.supported}
+        onChange={(listenFirst) => prefsStore.update({ voice: { listenFirst } })}
+      />
+      <p className="mt-3 text-xs font-black uppercase tracking-wider text-muted">Speaking speed</p>
+      <div role="radiogroup" aria-label="Speaking speed" className="mt-1.5 grid grid-cols-3 gap-1.5">
+        {RATES.map((r) => {
+          const selected = Math.abs(voice.rate - r.value) < 0.01;
+          return (
+            <button
+              key={r.value}
+              type="button"
+              role="radio"
+              aria-checked={selected}
+              onClick={() => prefsStore.update({ voice: { rate: r.value } })}
+              className={`rounded-xl px-2 py-2 text-sm font-black transition ${
+                selected ? 'bg-ink text-white' : 'bg-white text-muted ring-1 ring-line hover:text-ink'
+              }`}
+            >
+              {r.label}
+            </button>
+          );
+        })}
+      </div>
+      {voices.length > 0 && (
+        <div className="mt-3">
+          <label htmlFor="voice-pick" className="text-xs font-black uppercase tracking-wider text-muted">
+            Voice
+          </label>
+          <div className="mt-1.5 flex gap-2">
+            <select
+              id="voice-pick"
+              value={voices.some((v) => v.voiceURI === voice.voiceURI) ? (voice.voiceURI ?? '') : ''}
+              onChange={(e) => prefsStore.update({ voice: { voiceURI: e.target.value || null } })}
+              className="min-w-0 flex-1 rounded-xl border border-line bg-white px-3 py-2 text-sm font-semibold"
+            >
+              <option value="">Best available ({voices[0].name})</option>
+              {voices.map((v) => (
+                <option key={v.voiceURI} value={v.voiceURI}>
+                  {v.name} · {v.lang}
+                </option>
+              ))}
+            </select>
+            <button
+              type="button"
+              className={btnSecondary}
+              onClick={() => tts.say('settings-test', "Hi! This is how I'll sound when we talk. Ready to practise?")}
+            >
+              ▶ Test
+            </button>
+          </div>
+        </div>
+      )}
+      {mic && (
+        <div className="mt-3">
+          <p className="text-xs font-black uppercase tracking-wider text-muted">Microphone listens for</p>
+          <div role="radiogroup" aria-label="Microphone accent" className="mt-1.5 grid grid-cols-2 gap-1.5">
+            {(['en-US', 'en-GB'] as const).map((lang) => (
+              <button
+                key={lang}
+                type="button"
+                role="radio"
+                aria-checked={voice.micLang === lang}
+                onClick={() => prefsStore.update({ voice: { micLang: lang } })}
+                className={`rounded-xl px-2 py-2 text-sm font-black transition ${
+                  voice.micLang === lang ? 'bg-ink text-white' : 'bg-white text-muted ring-1 ring-line hover:text-ink'
+                }`}
+              >
+                {lang === 'en-US' ? '🇺🇸 US English' : '🇬🇧 UK English'}
+              </button>
+            ))}
+          </div>
+          <p className="mt-1.5 text-xs text-muted">
+            The mic works on secure pages (https or localhost). In Chrome and Edge, speech is transcribed by the browser’s online service.
+          </p>
+        </div>
+      )}
+    </Section>
+  );
+}
+
+function Toggle({
+  title,
+  detail,
+  checked,
+  disabled,
+  onChange,
+}: {
+  title: string;
+  detail: string;
+  checked: boolean;
+  disabled?: boolean;
+  onChange: (on: boolean) => void;
+}) {
+  return (
+    <label className="mt-2 flex items-center justify-between gap-3 rounded-2xl bg-sand/60 px-3.5 py-3">
+      <span>
+        <span className="block font-black">{title}</span>
+        <span className="text-xs font-semibold text-muted">{detail}</span>
+      </span>
+      <input
+        type="checkbox"
+        role="switch"
+        checked={checked}
+        disabled={disabled}
+        onChange={(e) => onChange(e.target.checked)}
+        className="size-5 shrink-0 accent-[var(--color-xp)] disabled:opacity-40"
+      />
+    </label>
   );
 }
 

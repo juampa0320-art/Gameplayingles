@@ -2,17 +2,18 @@
 
 An English-learning life RPG for Spanish speakers. Grow from **B1 to C2** through everyday conversations, earn coins, and turn a tiny studio into the life you want.
 
-**Status: Phase 3 of 3 (complete).**
+**Status: Phase 3 of 3 (complete) + Listening, Speaking & Free conversation.**
 - Phase 1: the visual world and upgrade shop.
 - Phase 2: playable scenarios, the offline coach, and the Codex.
 - Phase 3: adaptive difficulty, Daily Review, an optional Claude AI layer, and polish.
+- Update: 🎧 listening and 🎙️ speaking practice everywhere, and 💬 free conversation with AI partners.
 
 ## Run it
 
 ```bash
 npm install
 npm run dev        # http://localhost:5173
-npm test           # 155 engine, AI-layer, content and store tests (vitest)
+npm test           # 177 engine, speech-scoring, AI-layer, content and store tests (vitest)
 npm run build      # type-check + production build
 ```
 
@@ -34,7 +35,16 @@ Requires Node 20.19+ or 22.12+. No API key is needed: AI is optional.
    - Question patterns become "write your own question".
 5. **Codex**: every word and pattern you unlock, with usage counts and review strength.
 6. **Shop and Road to C2**: each CEFR level needs both **XP** (practice) and **Quality of Life** (upgrades you buy). The 📈 tab shows the track, what's missing, your skill profile and recent sessions.
-7. **🌙 End day**: new challenges, full rewards again, and review items come due.
+7. **🎧 Listening & Speaking Lab**: two short drills built from your scenarios and your own Codex, sized to your level.
+   - *Dictation*: hear a line (🔊 normal or 🐢 slow) and type what you hear. Every word is scored; small typos count as "almost".
+   - *Shadowing*: listen to a natural answer, then say it out loud. The mic shows which words landed, which were close and which were missed. 3 tries per sentence.
+   - Full rewards once a day per drill; a daily challenge can ask for 80%+ (90%+ from C1).
+8. **💬 Free conversation**: chat about anything with an AI partner (a Brooklyn café owner, an Australian travel photographer, a London product manager, or a Toronto sports nutritionist), or pick your own topic.
+   - They talk like a real person, adapt to your CEFR level, and ask follow-up questions.
+   - A quiet "✎ More natural" suggestion appears under your message when it helps, and useful expressions can be saved to your Codex (they enter the Daily Review).
+   - 📞 *Voice call* mode: they speak, the mic opens by itself, and what you say is sent. Hands-free, like a phone call.
+   - +6 XP and +2 coins per message of 4+ words, up to 15 a day. Needs a Claude API key.
+9. **🌙 End day**: new challenges, full rewards again, and review items come due.
 
 | Level | XP | QoL |
 |---|---|---|
@@ -43,11 +53,22 @@ Requires Node 20.19+ or 22.12+. No API key is needed: AI is optional.
 | → C1 | 3,000 | 60 |
 | → C2 | 5,000 | 80 |
 
+### Voice: listening and speaking
+
+Uses the browser's built-in Web Speech API, so it is free and needs no key.
+- **🔊 Hear every line**: tap 🔊 on any character line, or turn on *Read character lines aloud*. In encounters the 🔊 Voice button in the header toggles it.
+- **Listen first**: new lines stay blurred until you choose to read them, so you train your ear before your eyes.
+- **🎙️ Answer out loud**: the mic next to *Send* turns your speech into text you can check before sending.
+- **Settings → Voice & listening**: speed (slow / relaxed / natural), voice, and US or UK English for the mic.
+- **Browser support**: speech output works in all modern browsers. Speech input needs Chrome, Edge or Safari (not Firefox), and a secure page (https or `localhost`). Where the mic isn't available, its buttons are hidden and typing still works.
+
 ### Optional: AI characters with Claude
 
 Open **⚙️ Settings**, paste a Claude API key from the Claude Console (platform.claude.com), and turn on **Use AI characters & feedback**. Each reply then gets:
 - a live, in-character NPC response that reacts to what you actually said;
 - a personalised rewrite of *your own sentence* at B2 and at C2, plus one coaching note.
+
+With a key you can also open **💬 Free conversation** from the Quests board.
 
 How it works:
 - **Models:** Claude Opus 5.5 by default; Sonnet 5.5 and Haiku 5.5 are selectable for speed or cost.
@@ -76,20 +97,23 @@ src/
     summary.ts      Stars, rewards, coaching, session metrics
     adaptive.ts     Skill profile → Support / Standard / Challenge
     challenges.ts   Tier-scaled daily challenges (seeded per day)
+    practice.ts     Listening/speaking drill builder and rewards
     review.ts       Leitner SRS, review builder and grading
     index.ts        EvaluationEngine interface: offline coach + AI engine with fallback
   ai/
     prompt.ts       System prompt, JSON schema, parsing and merge rules (unit-tested)
+    chat.ts         Free-conversation personas, prompt, schema and parsing (unit-tested)
     claude.ts       Anthropic SDK calls, typed error mapping (lazy-loaded)
     models.ts       Selectable Claude models
-  store/            Game reducer + autosave + save migration (v1 → v3); prefs.ts (device settings & key)
+  speech/           tts.ts (speech synthesis) · stt.ts (speech recognition) · compare.ts (word-by-word scoring)
+  store/            Game reducer + autosave + save migration (v1 → v4); prefs.ts (device settings, voice & key)
   components/
-    encounter/ review/ settings/ progress/ codex/ quests/ shop/ scene/ layout/ ui/
+    encounter/ practice/ chat/ speech/ review/ settings/ progress/ codex/ quests/ shop/ scene/ layout/ ui/
 ```
 
 ### Quality checks
 
-- **`npm test` (155 tests) covers:**
+- **`npm test` (177 tests) covers:**
   - every scenario's model answers;
   - realistic learner replies;
   - adaptive mode selection;
@@ -97,6 +121,8 @@ src/
   - spaced-review scheduling and grading;
   - the AI prompt, parser and merge rules;
   - AI fallback behaviour, with the SDK mocked;
-  - save migration from Phase 1 and 2.
-- **End-to-end (Playwright):** desktop and mobile playthroughs, including a mocked Anthropic API (success, misunderstanding and 401 fallback). No console errors.
-- **Leaks:** opening and closing the encounter and settings modals 20 times leaves DOM nodes and event listeners unchanged.
+  - save migration from Phase 1, 2 and 3;
+  - dictation/shadowing scoring (typos, contractions, numbers), drill building at every level, Lab rewards and challenges;
+  - free-chat prompt, message history, reply parsing, daily XP cap and saving words to the Codex.
+- **End-to-end (Playwright):** desktop and mobile playthroughs, including a mocked Anthropic API (success, misunderstanding and 401 fallback), with the speech APIs stubbed: dictation, shadowing with retries, auto-played and listen-first lines, spoken replies in encounters, a text chat, a hands-free voice call, and a browser without speech input. No console errors.
+- **Leaks:** opening and closing the encounter, settings, Lab and chat modals 20 times leaves DOM nodes and event listeners unchanged.

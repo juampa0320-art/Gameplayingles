@@ -26,6 +26,8 @@ import { ToastStack } from './components/ui/Toasts';
 const EncounterModal = lazy(() => import('./components/encounter/EncounterModal').then((m) => ({ default: m.EncounterModal })));
 const ReviewModal = lazy(() => import('./components/review/ReviewModal').then((m) => ({ default: m.ReviewModal })));
 const SettingsModal = lazy(() => import('./components/settings/SettingsModal').then((m) => ({ default: m.SettingsModal })));
+const PracticeLab = lazy(() => import('./components/practice/PracticeLab').then((m) => ({ default: m.PracticeLab })));
+const FreeChat = lazy(() => import('./components/chat/FreeChat').then((m) => ({ default: m.FreeChat })));
 
 type LeftTab = 'quests' | 'progress' | 'codex';
 type MobileTab = LeftTab | 'shop';
@@ -55,6 +57,8 @@ export default function App() {
   const [encounter, setEncounter] = useState<ActiveEncounter | null>(null);
   const [reviewOpen, setReviewOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [labOpen, setLabOpen] = useState(false);
+  const [chatOpen, setChatOpen] = useState(false);
   const stickyRef = useRef<HTMLElement>(null);
   const panelsRef = useRef<HTMLDivElement>(null);
 
@@ -149,6 +153,16 @@ export default function App() {
     if (result) push({ icon: '🧠', title: 'Review complete', detail: `+${result.coins} coins · +${result.xp} XP` });
   };
 
+  const closeLab = (earned: { coins: number; xp: number } | null) => {
+    setLabOpen(false);
+    if (earned) push({ icon: '🎧', title: 'Lab practice complete', detail: `+${earned.coins} coins · +${earned.xp} XP` });
+  };
+
+  const closeChat = (earned: { coins: number; xp: number } | null) => {
+    setChatOpen(false);
+    if (earned) push({ icon: '💬', title: 'Great conversation!', detail: `+${earned.coins} coins · +${earned.xp} XP` });
+  };
+
   const handleEndDay = () => {
     endDay();
     doneChallenges.current.clear();
@@ -204,7 +218,14 @@ export default function App() {
             />
             <div key={leftTab} className="ui-fade">
               {leftTab === 'quests' && (
-                <QuestBoard onPlay={play} onEndDay={handleEndDay} onReview={() => setReviewOpen(true)} difficultyFor={difficultyOf} />
+                <QuestBoard
+                  onPlay={play}
+                  onEndDay={handleEndDay}
+                  onReview={() => setReviewOpen(true)}
+                  onLab={() => setLabOpen(true)}
+                  onChat={() => setChatOpen(true)}
+                  difficultyFor={difficultyOf}
+                />
               )}
               {leftTab === 'progress' && <ProgressPanel />}
               {leftTab === 'codex' && <CodexPanel onGoToQuests={() => setLeftTab('quests')} />}
@@ -226,6 +247,16 @@ export default function App() {
           />
         )}
         {reviewOpen && <ReviewModal onClose={closeReview} />}
+        {labOpen && <PracticeLab onClose={closeLab} />}
+        {chatOpen && (
+          <FreeChat
+            onClose={closeChat}
+            onOpenSettings={() => {
+              setChatOpen(false);
+              setSettingsOpen(true);
+            }}
+          />
+        )}
         {settingsOpen && <SettingsModal onClose={() => setSettingsOpen(false)} />}
       </Suspense>
       <ToastStack toasts={toasts} />

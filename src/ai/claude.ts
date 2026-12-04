@@ -3,6 +3,7 @@
 import Anthropic from '@anthropic-ai/sdk';
 import type { AiErrorKind } from '../engine/evaluate';
 import { AI_REPLY_SCHEMA } from './prompt';
+import { CHAT_SCHEMA } from './chat';
 import { modelInfo, type AiModelId } from './models';
 
 /** A reply the game can't use (refusal or truncated output). */
@@ -37,16 +38,42 @@ interface TurnCall {
   signal?: AbortSignal;
 }
 
+type Schema = typeof AI_REPLY_SCHEMA | typeof CHAT_SCHEMA;
+
 /** Returns the JSON text of the model's structured reply. */
-export async function requestTurn({ apiKey, model, system, prompt, signal }: TurnCall): Promise<string> {
+export function requestTurn({ apiKey, model, system, prompt, signal }: TurnCall): Promise<string> {
+  return requestJson({ apiKey, model, system, messages: [{ role: 'user', content: prompt }], schema: AI_REPLY_SCHEMA, signal });
+}
+
+interface ChatCall {
+  apiKey: string;
+  model: AiModelId;
+  system: string;
+  messages: { role: 'user' | 'assistant'; content: string }[];
+  signal?: AbortSignal;
+}
+
+/** One reply from a free-conversation partner (multi-turn history). */
+export function requestChat({ apiKey, model, system, messages, signal }: ChatCall): Promise<string> {
+  return requestJson({ apiKey, model, system, messages, schema: CHAT_SCHEMA, signal });
+}
+
+async function requestJson({
+  apiKey,
+  model,
+  system,
+  messages,
+  schema,
+  signal,
+}: ChatCall & { schema: Schema }): Promise<string> {
   const client = clientFor(apiKey);
   const base = {
     model,
     max_tokens: 16000,
     system,
-    messages: [{ role: 'user' as const, content: prompt }],
-    // Short in-character chat: low effort keeps replies fast.
-    output_config: { effort: 'low' as const, format: { type: 'json_schema' as const, schema: AI_REPLY_SCHEMA } },
+    messages,
+    // Short conversational turns: low effort keeps replies fast.
+    output_config: { effort: 'low' as const, format: { type: 'json_schema' as const, schema } },
   };
 
   // Opus/Sonnet: a declined request is re-run server-side on the recommended fallback model.

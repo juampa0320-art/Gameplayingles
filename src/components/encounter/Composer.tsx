@@ -4,6 +4,7 @@ import { ATTEMPTS_BEFORE_EXAMPLE, MAX_HINT_LEVEL, type Session } from '../../eng
 import { HINT_PENALTY_STEP } from '../../engine/summary';
 import { interpolate } from '../../engine/text';
 import { insertableTerm } from './phrases';
+import { MicButton } from '../speech/MicButton';
 
 interface ComposerProps {
   scenario: Scenario;
@@ -19,6 +20,7 @@ interface ComposerProps {
 
 export function Composer({ scenario, session, spanish, freeHints, engineLabel, onSend, onHint, onSkip, onShowResults }: ComposerProps) {
   const [draft, setDraft] = useState('');
+  const [heard, setHeard] = useState('');
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const waiting = session.status === 'waiting';
 
@@ -133,8 +135,16 @@ export function Composer({ scenario, session, spanish, freeHints, engineLabel, o
               submit();
             }
           }}
-          placeholder="Type your reply in English…"
-          className="min-h-12 flex-1 resize-none rounded-xl border border-line bg-cream px-3 py-2.5 leading-snug outline-none transition focus:border-xp focus:bg-white focus:ring-2 focus:ring-xp/20"
+          placeholder={heard ? `🎙️ ${heard}` : 'Type or speak your reply in English…'}
+          className="min-h-12 min-w-0 flex-1 resize-none rounded-xl border border-line bg-cream px-3 py-2.5 leading-snug outline-none transition focus:border-xp focus:bg-white focus:ring-2 focus:ring-xp/20"
+        />
+        <MicButton
+          disabled={waiting}
+          onInterim={setHeard}
+          onTranscript={(text) => {
+            setHeard('');
+            insert(text);
+          }}
         />
         <button
           type="submit"
@@ -145,7 +155,7 @@ export function Composer({ scenario, session, spanish, freeHints, engineLabel, o
         </button>
       </form>
       <p className="mt-1.5 text-[11px] font-semibold text-muted">
-        <span className="hidden sm:inline">Enter to send · Shift+Enter for a new line · </span>
+        <span className="hidden sm:inline">Enter to send · Shift+Enter for a new line · 🎙️ to speak · </span>
         {engineLabel}
       </p>
     </div>

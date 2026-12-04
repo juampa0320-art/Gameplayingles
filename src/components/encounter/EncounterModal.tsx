@@ -8,6 +8,7 @@ import { createSession, npcLine, sessionReducer } from '../../engine/session';
 import { codexUnlocks, objectiveProgress, summarizeEncounter, type EncounterSummary } from '../../engine/summary';
 import { LEXICON_INDEX } from '../../data/scenarios';
 import { useModalBehavior } from '../../hooks/useModalBehavior';
+import { useTts } from '../../hooks/useSpeech';
 import { LevelBadge } from '../ui/LevelBadge';
 import { SpanishToggle } from '../ui/SpanishToggle';
 import { ChatBubble, TypingBubble } from './ChatBubble';
@@ -60,6 +61,9 @@ export function EncounterModal({ scenario, practice, difficulty, onClose, onRepl
   const [showGoals, setShowGoals] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
   const pending = useRef(false);
+  const tts = useTts();
+  const { autoPlay, listenFirst } = prefs.voice;
+  const spokenUpTo = useRef(-1);
   const lifetime = useRef<AbortController | null>(null);
 
   // One controller per mount: cancels typing timers and AI requests when the encounter closes.
@@ -74,6 +78,18 @@ export function EncounterModal({ scenario, practice, difficulty, onClose, onRepl
     const el = scrollRef.current;
     if (el) el.scrollTo({ top: el.scrollHeight, behavior: 'smooth' });
   }, [session.messages.length, session.status]);
+
+  // Auto-play: read new character lines aloud, in order, as they arrive.
+  const { say } = tts;
+  useEffect(() => {
+    const fresh = session.messages.filter((m) => m.from === 'npc' && m.id > spokenUpTo.current);
+    if (!fresh.length) return;
+    spokenUpTo.current = fresh[fresh.length - 1].id;
+    if (autoPlay) say(`npc-${fresh[0].id}`, fresh.map((m) => m.text).join(' '));
+  }, [session.messages, autoPlay, say]);
+
+  // Lines since the player's last reply stay hidden in listen-first mode.
+  const lastPlayerId = session.messages.reduce((last, m) => (m.from === 'player' ? m.id : last), -1);
 
   const summary = useMemo(
     () =>
@@ -212,6 +228,20 @@ export function EncounterModal({ scenario, practice, difficulty, onClose, onRepl
               Goals {goalsDone}/{objectives.length}
             </button>
           )}
+          {tts.supported && (
+            <button
+              type="button"
+              onClick={() => {
+                if (autoPlay) tts.stop();
+                prefsStore.update({ voice: { autoPlay: !autoPlay } });
+              }}
+              aria-pressed={autoPlay}
+              title={autoPlay ? 'Characters speak their lines aloud' : 'Turn on to hear every line'}
+              className={`rounded-full px-2.5 py-1 text-xs font-black transition ${autoPlay ? 'bg-xp text-white' : 'bg-sand text-muted hover:text-ink'}`}
+            >
+              {autoPlay ? '🔊' : '🔇'} <span className="hidden sm:inline">Voice</span>
+            </button>
+          )}
           <SpanishToggle on={spanish} onChange={(on) => prefsStore.update({ spanishHelp: on })} />
         </header>
 
@@ -246,7 +276,15 @@ export function EncounterModal({ scenario, practice, difficulty, onClose, onRepl
                 {session.messages.map((m, i) => {
                   const prev = session.messages[i - 1];
                   const showSpeaker = m.from === 'npc' && (prev?.from !== 'npc' || prev.speaker?.name !== m.speaker?.name);
-                  return <ChatBubble key={m.id} message={m} scenario={scenario} showSpeaker={showSpeaker} />;
+                  return (
+                    <ChatBubble
+                      key={m.id}
+                      message={m}
+                      scenario={scenario}
+                      showSpeaker={showSpeaker}
+                      concealed={listenFirst && m.from === 'npc' && m.id > lastPlayerId && session.status !== 'done'}
+                    />
+                  );
                 })}
                 {session.status === 'waiting' && <TypingBubble avatar={speaker.avatar} />}
               </div>

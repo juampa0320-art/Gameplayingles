@@ -135,7 +135,7 @@ function Source({ scenarioId, day }: { scenarioId: string; day: number }) {
   const scenario = SCENARIOS_BY_ID[scenarioId as keyof typeof SCENARIOS_BY_ID];
   return (
     <span className="text-[11px] font-semibold text-muted">
-      {scenario ? `${scenario.icon} ${scenario.title}` : 'Earlier scenario'} · Day {day}
+      {scenario ? `${scenario.icon} ${scenario.title}` : scenarioId === 'free-chat' ? '💬 Free chat' : 'Earlier scenario'} · Day {day}
     </span>
   );
 }
