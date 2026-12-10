@@ -78,6 +78,11 @@ const TEMPLATES: Template[] = [
     eligible: (t) => t < 3,
     build: () => ({ label: 'Complete a scenario above your level', target: 1 }),
   },
+  {
+    kind: 'lab',
+    eligible: () => true,
+    build: (t) => ({ label: `Score ${t >= 3 ? 90 : 80}%+ in a Listening or Speaking drill`, target: 1, param: t >= 3 ? 90 : 80 }),
+  },
 ];
 
 /** 2 challenges at B1–B1+/B2, 3 from B2+ upward; rewards scale with the tier. */
@@ -129,6 +134,7 @@ export function applyEncounter(challenges: readonly DailyChallenge[], m: Encount
       case 'stretch':
         return advance(c, m.levelGap > 0 ? 1 : 0);
       case 'review':
+      case 'lab':
         return c;
     }
   });
@@ -137,4 +143,9 @@ export function applyEncounter(challenges: readonly DailyChallenge[], m: Encount
 /** Applies a finished Daily Review (accuracy 0–1). */
 export function applyReview(challenges: readonly DailyChallenge[], accuracy: number): DailyChallenge[] {
   return challenges.map((c) => (c.kind === 'review' ? advance(c, accuracy >= 0.8 ? 1 : 0) : c));
+}
+
+/** Applies a finished Lab drill (accuracy 0–1). */
+export function applyDrill(challenges: readonly DailyChallenge[], accuracy: number): DailyChallenge[] {
+  return challenges.map((c) => (c.kind === 'lab' ? advance(c, accuracy * 100 >= (c.param || 80) ? 1 : 0) : c));
 }

@@ -3,11 +3,13 @@ import { useGame } from '../../store/useGame';
 import { MAX_NAME_LENGTH } from '../../store/gameReducer';
 import { STARTING_COINS } from '../../store/initialState';
 import { LogoMark } from '../ui/icons';
+import { BackupCode } from '../settings/BackupCode';
 
 /** First-run screen: shown until the player has a name. */
 export function Welcome() {
   const { setName } = useGame();
   const [draft, setDraft] = useState('');
+  const [restoring, setRestoring] = useState(false);
   const valid = draft.trim().length > 0;
 
   return (
@@ -58,9 +60,18 @@ export function Welcome() {
             </button>
           </div>
           <p className="mt-3 text-xs font-semibold text-muted">
-            You start with {STARTING_COINS} coins. Progress saves automatically in this browser.
+            You start with {STARTING_COINS} coins. Progress saves automatically on this device.
           </p>
         </form>
+        <div className="mt-4 border-t border-line pt-3">
+          {restoring ? (
+            <BackupCode compact />
+          ) : (
+            <button type="button" onClick={() => setRestoring(true)} className="text-sm font-black text-xp-ink underline underline-offset-2">
+              Already played? Restore with a backup code
+            </button>
+          )}
+        </div>
       </div>
     </div>
   );

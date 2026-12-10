@@ -20,6 +20,7 @@ import { generateChallenges } from '../engine/challenges';
 import { QUESTION_TYPE_LABELS } from '../engine/questions';
 import { createInitialState, MAX_SESSIONS, SAVE_VERSION } from './initialState';
 import { MAX_NAME_LENGTH } from './gameReducer';
+import { erase, persist, readLocalCopy } from './persistence';
 
 const STORAGE_KEY = 'fluent-life:save';
 
@@ -47,7 +48,7 @@ function sanitizeSrs(raw: unknown, addedOnDay: number): SrsState {
 }
 
 const MODES: DifficultyMode[] = ['support', 'standard', 'challenge'];
-const CHALLENGE_KINDS: ChallengeKind[] = ['indirect', 'questions', 'codex-reuse', 'low-hints', 'three-stars', 'first-try', 'review', 'stretch'];
+const CHALLENGE_KINDS: ChallengeKind[] = ['indirect', 'questions', 'codex-reuse', 'low-hints', 'three-stars', 'first-try', 'review', 'stretch', 'lab'];
 
 function sanitizeSessions(raw: unknown): SessionStat[] {
   if (!Array.isArray(raw)) return [];
@@ -178,6 +179,7 @@ export function sanitize(raw: unknown): GameState {
   const stats = isRecord(raw.stats) ? raw.stats : {};
   const daily = isRecord(raw.daily) ? raw.daily : {};
   const review = isRecord(raw.review) ? raw.review : {};
+  const practice = isRecord(raw.practice) ? raw.practice : {};
   const day = toCount(p.day, base.player.day, 1);
   const qol = computeQol(owned);
   const earned = tierFor(xp, qol);
@@ -205,33 +207,45 @@ export function sanitize(raw: unknown): GameState {
       scenariosCompleted: toCount(stats.scenariosCompleted, 0),
       reviewsCompleted: toCount(stats.reviewsCompleted, 0),
       itemsReviewed: toCount(stats.itemsReviewed, 0),
+      drillsCompleted: toCount(stats.drillsCompleted, 0),
+      chatMessages: toCount(stats.chatMessages, 0),
     },
     daily: { day, challenges: challenges ?? generateChallenges(day, tierIndex(tier), hasCodex) },
     review: { lastDay: toCount(review.lastDay, 0) },
+    practice: {
+      listeningDay: toCount(practice.listeningDay, 0),
+      speakingDay: toCount(practice.speakingDay, 0),
+      chatDay: toCount(practice.chatDay, 0),
+      chatRewardedToday: toCount(practice.chatRewardedToday, 0),
+    },
   };
 }
 
+/** Synchronous first load from localStorage; GameProvider then checks the backup copy. */
 export function loadGame(): GameState {
+  const local = readLocalCopy();
+  if (!local) {
+    // Keep an unreadable save aside instead of silently overwriting it.
+    try {
+      const stored = localStorage.getItem(STORAGE_KEY);
+      if (stored) localStorage.setItem(`${STORAGE_KEY}-unreadable`, stored);
+    } catch {
+      // Storage unavailable.
+    }
+    return createInitialState();
+  }
   try {
-    const stored = localStorage.getItem(STORAGE_KEY);
-    return stored ? sanitize(JSON.parse(stored)) : createInitialState();
+    return sanitize(local.raw);
   } catch {
     return createInitialState();
   }
 }
 
-export function saveGame(state: GameState): void {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-  } catch {
-    // Storage full or blocked (private mode) — the game keeps working in memory.
-  }
+/** Saves to localStorage and the IndexedDB backup (see persistence.ts). */
+export function saveGame(state: GameState, force = false): void {
+  persist(state, force);
 }
 
 export function clearSave(): void {
-  try {
-    localStorage.removeItem(STORAGE_KEY);
-  } catch {
-    // Ignore: nothing we can do if storage is unavailable.
-  }
+  erase();
 }

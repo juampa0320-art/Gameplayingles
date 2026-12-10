@@ -144,7 +144,8 @@ export type ChallengeKind =
   | 'three-stars'
   | 'first-try'
   | 'review'
-  | 'stretch';
+  | 'stretch'
+  | 'lab';
 
 export interface DailyChallenge {
   id: string;
@@ -187,6 +188,10 @@ export interface GameState {
     scenariosCompleted: number;
     reviewsCompleted: number;
     itemsReviewed: number;
+    /** Listening + speaking drills finished. */
+    drillsCompleted: number;
+    /** Messages sent in free conversation. */
+    chatMessages: number;
   };
   daily: {
     day: number;
@@ -195,5 +200,13 @@ export interface GameState {
   review: {
     /** Last in-game day a Daily Review was completed (full rewards once per day). */
     lastDay: number;
+  };
+  practice: {
+    /** Last in-game day each Lab drill paid full rewards. */
+    listeningDay: number;
+    speakingDay: number;
+    /** Free-chat messages rewarded on chatDay (capped per day). */
+    chatDay: number;
+    chatRewardedToday: number;
   };
 }

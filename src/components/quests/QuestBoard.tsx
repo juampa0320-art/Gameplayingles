@@ -21,11 +21,13 @@ interface QuestBoardProps {
   onPlay: (id: ScenarioId) => void;
   onEndDay: () => void;
   onReview: () => void;
+  onLab: () => void;
+  onChat: () => void;
   /** Difficulty the adaptive engine would pick for each scenario right now. */
   difficultyFor: (scenario: Scenario) => Difficulty;
 }
 
-export function QuestBoard({ onPlay, onEndDay, onReview, difficultyFor }: QuestBoardProps) {
+export function QuestBoard({ onPlay, onEndDay, onReview, onLab, onChat, difficultyFor }: QuestBoardProps) {
   const { state } = useGame();
   const { day, tier } = state.player;
   const doneToday = SCENARIOS.filter((s) => state.progress.scenarios[s.id]?.lastPlayedDay === day).length;
@@ -56,7 +58,7 @@ export function QuestBoard({ onPlay, onEndDay, onReview, difficultyFor }: QuestB
       </div>
 
       <div className="mt-4">
-        <DailyPanel onReview={onReview} />
+        <DailyPanel onReview={onReview} onLab={onLab} onChat={onChat} />
       </div>
 
       <ul className="mt-3 grid gap-3 sm:grid-cols-2">

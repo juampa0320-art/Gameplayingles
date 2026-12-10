@@ -1,6 +1,9 @@
+import { useState } from 'react';
 import type { ChatMessage } from '../../engine/session';
 import type { Scenario } from '../../types/scenario';
 import { normalize } from '../../engine/text';
+import { ttsSupported } from '../../speech/tts';
+import { SpeakButton } from '../speech/SpeakButton';
 
 const RATING_STYLE = {
   great: { label: 'Great', className: 'bg-qol-soft text-qol-ink' },
@@ -13,9 +16,11 @@ interface ChatBubbleProps {
   scenario: Scenario;
   /** Show the speaker's name and avatar (first message of a run). */
   showSpeaker: boolean;
+  /** Listening practice: hide the line until the player chooses to read it. */
+  concealed?: boolean;
 }
 
-export function ChatBubble({ message, scenario, showSpeaker }: ChatBubbleProps) {
+export function ChatBubble({ message, scenario, showSpeaker, concealed = false }: ChatBubbleProps) {
   if (message.from === 'system') {
     if (message.tone === 'example') {
       return (
@@ -40,25 +45,7 @@ export function ChatBubble({ message, scenario, showSpeaker }: ChatBubbleProps) 
   }
 
   if (message.from === 'npc') {
-    const speaker = message.speaker ?? scenario.npc;
-    return (
-      <div className="ui-rise flex max-w-[85%] items-end gap-2">
-        <div
-          className={`grid size-9 shrink-0 place-items-center rounded-full bg-white text-lg shadow-sm ring-1 ring-line ${showSpeaker ? '' : 'invisible'}`}
-          aria-hidden="true"
-        >
-          {speaker.avatar}
-        </div>
-        <div>
-          {showSpeaker && (
-            <p className="mb-0.5 ml-1 text-[11px] font-black text-muted">
-              {speaker.name} <span className="font-semibold">· {speaker.role}</span>
-            </p>
-          )}
-          <p className="rounded-2xl rounded-bl-md border border-line bg-white px-3.5 py-2.5 leading-snug shadow-sm">{message.text}</p>
-        </div>
-      </div>
-    );
+    return <NpcBubble message={message} scenario={scenario} showSpeaker={showSpeaker} concealed={concealed} />;
   }
 
   // Player
@@ -123,6 +110,49 @@ export function ChatBubble({ message, scenario, showSpeaker }: ChatBubbleProps) 
           <span className="font-black text-coin-ink">Tip:</span> {e.missed[0].tip}
         </p>
       )}
+    </div>
+  );
+}
+
+function NpcBubble({ message, scenario, showSpeaker, concealed }: Required<ChatBubbleProps>) {
+  const speaker = message.speaker ?? scenario.npc;
+  const [revealed, setRevealed] = useState(false);
+  // Without a voice there is nothing to listen to, so never hide the text.
+  const hidden = concealed && !revealed && ttsSupported();
+  return (
+    <div className="ui-rise flex max-w-[85%] items-end gap-2">
+      <div
+        className={`grid size-9 shrink-0 place-items-center rounded-full bg-white text-lg shadow-sm ring-1 ring-line ${showSpeaker ? '' : 'invisible'}`}
+        aria-hidden="true"
+      >
+        {speaker.avatar}
+      </div>
+      <div className="min-w-0">
+        {showSpeaker && (
+          <p className="mb-0.5 ml-1 text-[11px] font-black text-muted">
+            {speaker.name} <span className="font-semibold">· {speaker.role}</span>
+          </p>
+        )}
+        <div className="flex items-end gap-1.5">
+          {hidden ? (
+            <div className="rounded-2xl rounded-bl-md border border-dashed border-xp/40 bg-white px-3.5 py-2.5 shadow-sm">
+              <p className="select-none leading-snug blur-sm" aria-hidden="true">
+                {message.text}
+              </p>
+              <button
+                type="button"
+                onClick={() => setRevealed(true)}
+                className="mt-1 text-xs font-black text-xp-ink underline underline-offset-2"
+              >
+                🎧 Listen first · show text
+              </button>
+            </div>
+          ) : (
+            <p className="rounded-2xl rounded-bl-md border border-line bg-white px-3.5 py-2.5 leading-snug shadow-sm">{message.text}</p>
+          )}
+          <SpeakButton id={`npc-${message.id}`} text={message.text} className="mb-1 shrink-0" />
+        </div>
+      </div>
     </div>
   );
 }

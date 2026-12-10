@@ -33,6 +33,16 @@
 html {
   background: var(--color-cream);
   color-scheme: light;
+  /* Feels like an app on phones: no grey flash on tap, no double-tap zoom delay. */
+  -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
+}
+
+button,
+a,
+label,
+[role='tab'] {
+  touch-action: manipulation;
 }
 
 body {
