@@ -14,7 +14,7 @@ An English-learning life RPG for Spanish speakers. Grow from **B1 to C2** throug
 ```bash
 npm install
 npm run dev        # http://localhost:5173
-npm test           # 177 engine, speech-scoring, AI-layer, content and store tests (vitest)
+npm test           # 180 engine, speech-scoring, AI-layer, content, store and saving tests (vitest)
 npm run build      # type-check + production build (+ offline service worker)
 npm run preview    # serve the production build (offline mode works here)
 ```
@@ -71,7 +71,11 @@ It opens full screen from your home screen. After the first visit, the whole gam
 Notes:
 - **Offline status:** an **📴 Offline** badge appears without a connection. AI turns switch to the built-in coach automatically.
 - **Updates:** when a new version is published, a **✨ New version ready → Update** banner appears.
-- **Saving:** progress lives on the device. Use **Settings → Export / Import progress** to move it.
+- **Saving:** progress lives on the device, and is saved to **two places**: localStorage, and a backup in IndexedDB, the durable store Apple recommends for home-screen apps.
+  - On startup the newer copy wins, so losing one (as iOS can when it closes an app) doesn't lose your game.
+  - The game also saves when it goes to the background, asks the browser to protect its data, and shows **✓ Saved** after each save.
+  - If the phone blocks storage (e.g. Safari's *Block All Cookies* or Private Browsing), a warning explains how to fix it.
+- **Backup code:** **Settings → Your progress → Copy backup code** puts your whole game on the clipboard (keep it in Notes or WhatsApp). Paste it with **Restore from code**, or on the welcome screen with *Already played? Restore with a backup code*. Use it to move progress between Safari, the installed app and other devices.
 
 ### Publishing (GitHub Pages)
 
@@ -135,7 +139,7 @@ src/
     models.ts       Selectable Claude models
   pwa/              pwa.ts: service-worker registration, updates, install prompt, online status
   speech/           tts.ts (speech synthesis) · stt.ts (speech recognition) · compare.ts (word-by-word scoring)
-  store/            Game reducer + autosave + save migration (v1 → v4); prefs.ts (device settings, voice & key)
+  store/            Game reducer + autosave + save migration (v1 → v4); persistence.ts (dual save, backup codes); prefs.ts (device settings, voice & key)
   components/
     encounter/ practice/ chat/ speech/ pwa/ review/ settings/ progress/ codex/ quests/ shop/ scene/ layout/ ui/
 pwa/sw.template.js  Service worker; vite.config.ts fills in the precache list and version at build time
@@ -144,7 +148,7 @@ public/             manifest.webmanifest, app icons
 
 ### Quality checks
 
-- **`npm test` (177 tests) covers:**
+- **`npm test` (180 tests) covers:**
   - every scenario's model answers;
   - realistic learner replies;
   - adaptive mode selection;
@@ -161,4 +165,10 @@ public/             manifest.webmanifest, app icons
   - the app reloads with no connection, and a full scenario, the Lab, the Review and Settings work offline;
   - the chat explains that it needs internet, and publishing a new version shows the Update banner, which switches versions;
   - on an iPhone 13 profile: the install steps show, and no text field is under 16px (no zoom on tap).
+- **Saving (Playwright, iPhone 13 profile, storage changed while the game is closed):**
+  - the main copy deleted → restored from the backup, with a notice;
+  - a stale main copy → the newer backup wins;
+  - the game saves when it goes to the background;
+  - everything wiped → a backup code restores it, and a bad code is rejected;
+  - blocked storage → a clear warning.
 - **Leaks:** opening and closing the encounter, settings, Lab and chat modals 20 times leaves DOM nodes and event listeners unchanged.

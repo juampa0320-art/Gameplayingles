@@ -20,6 +20,7 @@ import { generateChallenges } from '../engine/challenges';
 import { QUESTION_TYPE_LABELS } from '../engine/questions';
 import { createInitialState, MAX_SESSIONS, SAVE_VERSION } from './initialState';
 import { MAX_NAME_LENGTH } from './gameReducer';
+import { erase, persist, readLocalCopy } from './persistence';
 
 const STORAGE_KEY = 'fluent-life:save';
 
@@ -220,27 +221,31 @@ export function sanitize(raw: unknown): GameState {
   };
 }
 
+/** Synchronous first load from localStorage; GameProvider then checks the backup copy. */
 export function loadGame(): GameState {
+  const local = readLocalCopy();
+  if (!local) {
+    // Keep an unreadable save aside instead of silently overwriting it.
+    try {
+      const stored = localStorage.getItem(STORAGE_KEY);
+      if (stored) localStorage.setItem(`${STORAGE_KEY}-unreadable`, stored);
+    } catch {
+      // Storage unavailable.
+    }
+    return createInitialState();
+  }
   try {
-    const stored = localStorage.getItem(STORAGE_KEY);
-    return stored ? sanitize(JSON.parse(stored)) : createInitialState();
+    return sanitize(local.raw);
   } catch {
     return createInitialState();
   }
 }
 
-export function saveGame(state: GameState): void {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-  } catch {
-    // Storage full or blocked (private mode) — the game keeps working in memory.
-  }
+/** Saves to localStorage and the IndexedDB backup (see persistence.ts). */
+export function saveGame(state: GameState, force = false): void {
+  persist(state, force);
 }
 
 export function clearSave(): void {
-  try {
-    localStorage.removeItem(STORAGE_KEY);
-  } catch {
-    // Ignore: nothing we can do if storage is unavailable.
-  }
+  erase();
 }

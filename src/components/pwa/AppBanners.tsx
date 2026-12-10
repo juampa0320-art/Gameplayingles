@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { applyUpdate, isIos, isTouchDevice, usePwa } from '../../pwa/pwa';
 import { usePrefs } from '../../store/prefs';
 import { InstallHelp } from './InstallHelp';
+import { useSaveStatus } from '../../store/persistence';
 
 const DISMISS_KEY = 'fluent-life:install-dismissed';
 
@@ -19,6 +20,26 @@ export function AppBanners() {
   const { spanishHelp } = usePrefs();
   const [dismissed, setDismissed] = useState(readDismissed);
   const [showHow, setShowHow] = useState(false);
+  const save = useSaveStatus();
+
+  if (save.local === 'failed' && save.backup !== 'ok') {
+    return (
+      <div role="alert" className="ui-rise mx-auto mt-3 max-w-7xl px-4 lg:px-6">
+        <div className="rounded-2xl border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-800">
+          <p className="font-black">⚠️ This device is blocking saved data, so your progress will be lost when you close the game.</p>
+          <p className="mt-1 font-semibold">
+            On iPhone: Settings → Safari → turn off <b>Block All Cookies</b>, and don&apos;t use Private Browsing. Then reopen the game.
+          </p>
+          {spanishHelp && (
+            <p className="mt-1 italic">
+              Tu celular está bloqueando el guardado. En iPhone: Ajustes → Safari → desactiva “Bloquear todas las cookies” y no uses
+              navegación privada.
+            </p>
+          )}
+        </div>
+      </div>
+    );
+  }
 
   if (pwa.updateReady) {
     return (

@@ -11,6 +11,8 @@ import { useTts, useVoices } from '../../hooks/useSpeech';
 import { sttSupported } from '../../speech/stt';
 import { usePwa } from '../../pwa/pwa';
 import { InstallHelp } from '../pwa/InstallHelp';
+import { BackupCode } from './BackupCode';
+import { useSaveStatus } from '../../store/persistence';
 
 const ERROR_TEXT: Record<AiErrorKind, string> = {
   auth: 'That key was rejected. Check that you copied the whole key.',
@@ -272,8 +274,15 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
 
         <PhoneSection spanish={prefs.spanishHelp} />
 
-        <Section title="Your progress" description="Progress saves automatically in this browser. Export it to move to another device.">
-          <div className="flex flex-wrap gap-2">
+        <Section
+          title="Your progress"
+          description="Progress saves automatically on this device, in two places. Keep a backup code to be extra safe or to move to another device."
+        >
+          <SaveStatusLine />
+          <div className="mt-3">
+            <BackupCode />
+          </div>
+          <div className="mt-3 flex flex-wrap gap-2">
             <button type="button" onClick={exportSave} className={btnSecondary}>
               ⬇ Export progress
             </button>
@@ -329,6 +338,28 @@ function Section({ title, badge, description, children }: { title: string; badge
   );
 }
 
+function SaveStatusLine() {
+  const s = useSaveStatus();
+  const mark = (h: string) => (h === 'ok' ? '✓' : h === 'failed' ? '✗' : h === 'unsupported' ? '—' : '…');
+  const time = s.lastSavedAt ? new Date(s.lastSavedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : null;
+  return (
+    <div className="rounded-xl bg-sand/60 px-3 py-2 text-xs font-semibold text-muted">
+      <p className={`text-sm font-black ${s.local === 'failed' && s.backup !== 'ok' ? 'text-red-700' : 'text-qol-ink'}`}>
+        {s.local === 'failed' && s.backup !== 'ok'
+          ? '✗ Saving is blocked on this device'
+          : time
+            ? `✓ Saved at ${time}`
+            : '✓ Saving automatically'}
+      </p>
+      <p className="mt-0.5">
+        Main copy {mark(s.local)} · Backup copy {mark(s.backup)} · Protected from cleanup{' '}
+        {s.persisted === null ? '…' : s.persisted ? '✓' : 'not yet'} · Opened {s.launches}×
+        {s.firstSeen ? ` since ${new Date(s.firstSeen).toLocaleDateString()}` : ''}
+      </p>
+    </div>
+  );
+}
+
 function PhoneSection({ spanish }: { spanish: boolean }) {
   const pwa = usePwa();
   return (
@@ -347,7 +378,7 @@ function PhoneSection({ spanish }: { spanish: boolean }) {
       <ul className="mt-2 space-y-1 text-xs font-semibold text-muted">
         <li>✓ Offline: quests with the built-in coach, Daily Review, Codex, shop, and listening with your phone’s voices.</li>
         <li>🌐 Needs internet: free conversation and AI characters. On Android, the microphone too.</li>
-        <li>💾 Your progress lives on this device. Use Export / Import below to move it to another one.</li>
+        <li>💾 Your progress lives on this device. Copy a backup code (below) to keep it safe or move it.</li>
       </ul>
     </Section>
   );

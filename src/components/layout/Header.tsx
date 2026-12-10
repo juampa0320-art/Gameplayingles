@@ -5,6 +5,7 @@ import { getTier, masteryPercent, nextTierStatus } from '../../data/tiers';
 import { MAX_QOL, qolLevel } from '../../data/qol';
 import { ProgressBar } from '../ui/ProgressBar';
 import { usePwa } from '../../pwa/pwa';
+import { SaveIndicator } from './SaveIndicator';
 import { TierBadge } from '../ui/TierBadge';
 import { BoltIcon, CalendarIcon, CoinIcon, LogoMark, PencilIcon, SparkIcon } from '../ui/icons';
 
@@ -25,6 +26,7 @@ export function Header({ onOpenSettings }: { onOpenSettings: () => void }) {
           <h1 className="text-xl font-black leading-none tracking-tight sm:text-2xl">Fluent Life</h1>
           <p className="mt-0.5 text-sm font-semibold text-muted">From B1 to C2, one day at a time</p>
         </div>
+        <SaveIndicator />
         {!online && (
           <span
             role="status"

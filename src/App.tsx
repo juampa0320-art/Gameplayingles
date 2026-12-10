@@ -22,6 +22,7 @@ import { ProgressPanel } from './components/progress/ProgressPanel';
 import { Segmented } from './components/ui/Segmented';
 import { ToastStack } from './components/ui/Toasts';
 import { AppBanners } from './components/pwa/AppBanners';
+import { useSaveStatus } from './store/persistence';
 
 // Modals are code-split: they load the first time they open.
 const EncounterModal = lazy(() => import('./components/encounter/EncounterModal').then((m) => ({ default: m.EncounterModal })));
@@ -97,6 +98,12 @@ export default function App() {
     },
     [state, qol, buyUpgrade, push],
   );
+
+  // Tell the player when progress came back from the backup copy.
+  const { restoredFromBackup } = useSaveStatus();
+  useEffect(() => {
+    if (restoredFromBackup) push({ icon: '💾', title: 'Progress restored', detail: 'Recovered from the backup copy on this device.' });
+  }, [restoredFromBackup, push]);
 
   // Celebrate CEFR tier promotions.
   const prevTier = useRef(state.player.tier);
