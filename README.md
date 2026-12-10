@@ -73,6 +73,14 @@ Notes:
 - **Updates:** when a new version is published, a **✨ New version ready → Update** banner appears.
 - **Saving:** progress lives on the device. Use **Settings → Export / Import progress** to move it.
 
+### Publishing (GitHub Pages)
+
+`.github/workflows/deploy-pages.yml` tests, builds and publishes the game on every push to the default branch (or by hand: **Actions → Deploy to GitHub Pages → Run workflow**). One-time setup in the repository:
+1. **Settings → Pages → Build and deployment → Source: GitHub Actions.**
+2. Pages needs a public repository on GitHub Free (or a paid plan for a private one).
+
+The game is then at `https://<user>.github.io/<repo>/`. Paths are relative, so it also works from any other static host.
+
 ### Voice: listening and speaking
 
 Uses the browser's built-in Web Speech API, so it is free and needs no key.
