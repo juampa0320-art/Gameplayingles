@@ -9,6 +9,7 @@ import { Modal } from '../ui/Modal';
 import { ProgressBar } from '../ui/ProgressBar';
 import { BoltIcon, CoinIcon } from '../ui/icons';
 import { MicButton } from '../speech/MicButton';
+import { usePwa } from '../../pwa/pwa';
 import { WordDiff } from '../speech/WordDiff';
 
 interface ItemResult {
@@ -43,6 +44,7 @@ export function PracticeLab({ initialKind = 'listening', onClose }: { initialKin
   const { state, completeDrill } = useGame();
   const tts = useTts();
   const micReady = sttSupported();
+  const { online } = usePwa();
   const available: Record<DrillKind, boolean> = { listening: tts.supported, speaking: micReady };
   const [kind, setKind] = useState<DrillKind>(initialKind);
   const [phase, setPhase] = useState<'intro' | 'drill' | 'done'>('intro');
@@ -142,6 +144,12 @@ export function PracticeLab({ initialKind = 'listening', onClose }: { initialKin
                 );
               })}
             </div>
+            {!online && micReady && (
+              <p className="mt-3 rounded-xl bg-sand/70 px-3 py-2 text-xs font-semibold text-muted">
+                📴 Offline: listening works with your phone&apos;s voices. Speech recognition on Android needs internet, so speaking may
+                not work until you reconnect.
+              </p>
+            )}
             {labChallenge && (
               <p className={`mt-4 rounded-xl px-3 py-2 text-sm font-bold ${labChallenge.done ? 'bg-qol-soft text-qol-ink' : 'bg-coin-soft text-coin-ink'}`}>
                 🎯 Today&apos;s challenge: {labChallenge.label} {labChallenge.done ? '✓' : `· +${labChallenge.coins} coins`}

@@ -3,6 +3,7 @@ import { dueEntries } from '../../engine/review';
 import { usePrefs } from '../../store/prefs';
 import { chatRewardedToday } from '../../store/gameReducer';
 import { CHAT_DAILY_CAP } from '../../ai/chat';
+import { usePwa } from '../../pwa/pwa';
 import { BoltIcon, CheckIcon, CoinIcon, LockIcon } from '../ui/icons';
 import { ProgressBar } from '../ui/ProgressBar';
 
@@ -16,6 +17,7 @@ interface DailyPanelProps {
 export function DailyPanel({ onReview, onLab, onChat }: DailyPanelProps) {
   const { state } = useGame();
   const prefs = usePrefs();
+  const { online } = usePwa();
   const { day } = state.player;
   const entries = [...Object.values(state.codex.vocabulary), ...Object.values(state.codex.questions)];
   const due = dueEntries(state.codex, day).length;
@@ -62,7 +64,9 @@ export function DailyPanel({ onReview, onLab, onChat }: DailyPanelProps) {
           title="Free conversation"
           tone="from-coral-soft/70"
           text={
-            prefs.hasKey
+            !online
+              ? 'Needs internet — come back when you are online. Everything else works offline.'
+              : prefs.hasKey
               ? `Chat or talk with an AI partner about anything · ${Math.min(chatToday, CHAT_DAILY_CAP)}/${CHAT_DAILY_CAP} rewarded today`
               : 'Talk freely with an AI partner, like a real person. Needs a Claude API key.'
           }

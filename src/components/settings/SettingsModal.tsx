@@ -9,6 +9,8 @@ import { sanitize } from '../../store/storage';
 import { Modal } from '../ui/Modal';
 import { useTts, useVoices } from '../../hooks/useSpeech';
 import { sttSupported } from '../../speech/stt';
+import { usePwa } from '../../pwa/pwa';
+import { InstallHelp } from '../pwa/InstallHelp';
 
 const ERROR_TEXT: Record<AiErrorKind, string> = {
   auth: 'That key was rejected. Check that you copied the whole key.',
@@ -178,7 +180,7 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
                   placeholder="sk-ant-…"
                   autoComplete="off"
                   spellCheck={false}
-                  className="min-w-0 flex-1 rounded-xl border border-line bg-white px-3 py-2 font-mono text-sm outline-none focus:border-xp focus:ring-2 focus:ring-xp/20"
+                  className="min-w-0 flex-1 rounded-xl border border-line bg-white px-3 py-2 font-mono text-base outline-none sm:text-sm focus:border-xp focus:ring-2 focus:ring-xp/20"
                 />
                 <button type="button" onClick={() => setShowKey((v) => !v)} className={btnSecondary} aria-pressed={showKey}>
                   {showKey ? 'Hide' : 'Show'}
@@ -268,6 +270,8 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
 
         <VoiceSection />
 
+        <PhoneSection spanish={prefs.spanishHelp} />
+
         <Section title="Your progress" description="Progress saves automatically in this browser. Export it to move to another device.">
           <div className="flex flex-wrap gap-2">
             <button type="button" onClick={exportSave} className={btnSecondary}>
@@ -322,6 +326,30 @@ function Section({ title, badge, description, children }: { title: string; badge
       <p className="mt-0.5 text-sm text-muted">{description}</p>
       <div className="mt-3">{children}</div>
     </section>
+  );
+}
+
+function PhoneSection({ spanish }: { spanish: boolean }) {
+  const pwa = usePwa();
+  return (
+    <Section
+      title="Play on your phone · offline"
+      description="Install Fluent Life on your home screen: it opens full screen like an app and keeps working with no internet."
+    >
+      <InstallHelp spanish={spanish} />
+      <p className={`mt-3 text-sm font-bold ${pwa.offlineReady ? 'text-qol-ink' : 'text-muted'}`}>
+        {pwa.offlineReady
+          ? '✓ Saved on this device — ready to play offline.'
+          : import.meta.env.PROD
+            ? 'Preparing offline mode… keep the game open for a moment.'
+            : 'Offline mode is active in the published version of the game.'}
+      </p>
+      <ul className="mt-2 space-y-1 text-xs font-semibold text-muted">
+        <li>✓ Offline: quests with the built-in coach, Daily Review, Codex, shop, and listening with your phone’s voices.</li>
+        <li>🌐 Needs internet: free conversation and AI characters. On Android, the microphone too.</li>
+        <li>💾 Your progress lives on this device. Use Export / Import below to move it to another one.</li>
+      </ul>
+    </Section>
   );
 }
 
@@ -389,7 +417,7 @@ function VoiceSection() {
               id="voice-pick"
               value={voices.some((v) => v.voiceURI === voice.voiceURI) ? (voice.voiceURI ?? '') : ''}
               onChange={(e) => prefsStore.update({ voice: { voiceURI: e.target.value || null } })}
-              className="min-w-0 flex-1 rounded-xl border border-line bg-white px-3 py-2 text-sm font-semibold"
+              className="min-w-0 flex-1 rounded-xl border border-line bg-white px-3 py-2 text-base font-semibold sm:text-sm"
             >
               <option value="">Best available ({voices[0].name})</option>
               {voices.map((v) => (

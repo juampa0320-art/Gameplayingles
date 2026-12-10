@@ -21,6 +21,7 @@ import { CodexPanel } from './components/codex/CodexPanel';
 import { ProgressPanel } from './components/progress/ProgressPanel';
 import { Segmented } from './components/ui/Segmented';
 import { ToastStack } from './components/ui/Toasts';
+import { AppBanners } from './components/pwa/AppBanners';
 
 // Modals are code-split: they load the first time they open.
 const EncounterModal = lazy(() => import('./components/encounter/EncounterModal').then((m) => ({ default: m.EncounterModal })));
@@ -179,6 +180,7 @@ export default function App() {
   return (
     <div className="min-h-dvh">
       <Header onOpenSettings={() => setSettingsOpen(true)} />
+      <AppBanners />
 
       <main className="mx-auto grid max-w-7xl grid-cols-1 gap-5 px-4 pb-28 pt-5 lg:grid-cols-[minmax(0,1fr)_400px] lg:px-6">
         <section

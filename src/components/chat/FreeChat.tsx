@@ -25,6 +25,7 @@ import { SpanishToggle } from '../ui/SpanishToggle';
 import { BoltIcon, CoinIcon } from '../ui/icons';
 import { SpeakButton } from '../speech/SpeakButton';
 import { TypingBubble } from '../encounter/ChatBubble';
+import { usePwa } from '../../pwa/pwa';
 
 interface Entry {
   id: number;
@@ -69,6 +70,7 @@ export function FreeChat({ onClose, onOpenSettings }: { onClose: (earned: ChatEa
   const tts = useTts();
   const mic = useSpeechInput();
   const voiceAvailable = tts.supported && mic.supported;
+  const { online } = usePwa();
 
   const [phase, setPhase] = useState<'setup' | 'chat' | 'summary'>('setup');
   const [persona, setPersona] = useState<Persona>(PERSONAS[0]);
@@ -180,7 +182,7 @@ export function FreeChat({ onClose, onOpenSettings }: { onClose: (earned: ChatEa
   });
 
   const startChat = () => {
-    if (!prefs.hasKey) return;
+    if (!prefs.hasKey || !navigator.onLine) return;
     const prompt = chatSystemPrompt(persona, state.player.name || 'the player', state.player.tier, chosenTopic);
     setSystem(prompt);
     setEntries([]);
@@ -271,7 +273,17 @@ export function FreeChat({ onClose, onOpenSettings }: { onClose: (earned: ChatEa
               conversation going like a real person, and quietly suggest a more natural way to say things.
             </p>
 
-            {!prefs.hasKey && (
+            {!online && (
+              <div role="status" className="mt-4 rounded-2xl border border-line bg-sand/70 p-4">
+                <p className="font-black">📴 You&apos;re offline</p>
+                <p className="mt-1 text-sm text-ink/80">
+                  Free conversation needs internet. Meanwhile, the quests, the Lab and the Daily Review all work offline.
+                </p>
+                {spanish && <p className="mt-1 text-sm italic text-ink/70">Sin conexión: el chat con IA necesita internet; el resto del juego funciona offline.</p>}
+              </div>
+            )}
+
+            {online && !prefs.hasKey && (
               <div className="mt-4 rounded-2xl border border-xp/30 bg-xp-soft/70 p-4">
                 <p className="font-black text-xp-ink">✦ Free conversation runs on Claude AI</p>
                 <p className="mt-1 text-sm text-ink/80">
@@ -359,7 +371,7 @@ export function FreeChat({ onClose, onOpenSettings }: { onClose: (earned: ChatEa
                 maxLength={80}
                 onChange={(e) => setCustomTopic(e.target.value)}
                 placeholder="e.g. How to explain a meal plan to a patient"
-                className="mt-1 w-full rounded-xl border border-line bg-white px-3 py-2 text-sm outline-none focus:border-xp focus:ring-2 focus:ring-xp/20"
+                className="mt-1 w-full rounded-xl border border-line bg-white px-3 py-2 text-base outline-none sm:text-sm focus:border-xp focus:ring-2 focus:ring-xp/20"
               />
             </label>
 
@@ -395,7 +407,7 @@ export function FreeChat({ onClose, onOpenSettings }: { onClose: (earned: ChatEa
 
             <button
               type="button"
-              disabled={!prefs.hasKey}
+              disabled={!prefs.hasKey || !online}
               onClick={startChat}
               className="mt-4 w-full rounded-2xl bg-coral-strong px-5 py-3 font-black text-white shadow-sm transition hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:bg-ink/15 disabled:text-ink/40 disabled:hover:translate-y-0 sm:w-auto"
             >

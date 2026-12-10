@@ -7,6 +7,7 @@ An English-learning life RPG for Spanish speakers. Grow from **B1 to C2** throug
 - Phase 2: playable scenarios, the offline coach, and the Codex.
 - Phase 3: adaptive difficulty, Daily Review, an optional Claude AI layer, and polish.
 - Update: 🎧 listening and 🎙️ speaking practice everywhere, and 💬 free conversation with AI partners.
+- Update: 📱 installable on your phone and playable offline.
 
 ## Run it
 
@@ -14,7 +15,8 @@ An English-learning life RPG for Spanish speakers. Grow from **B1 to C2** throug
 npm install
 npm run dev        # http://localhost:5173
 npm test           # 177 engine, speech-scoring, AI-layer, content and store tests (vitest)
-npm run build      # type-check + production build
+npm run build      # type-check + production build (+ offline service worker)
+npm run preview    # serve the production build (offline mode works here)
 ```
 
 Requires Node 20.19+ or 22.12+. No API key is needed: AI is optional.
@@ -52,6 +54,24 @@ Requires Node 20.19+ or 22.12+. No API key is needed: AI is optional.
 | → B2+ | 1,500 | 40 |
 | → C1 | 3,000 | 60 |
 | → C2 | 5,000 | 80 |
+
+### 📱 Play on your phone, offline
+
+Fluent Life is an installable web app (PWA). Open the published link on your phone once, then:
+- **Android (Chrome):** tap **Install the app** in the banner, or open the menu **⋮ → Install app**.
+- **iPhone (Safari):** tap **Share (□↑) → Add to Home Screen**.
+
+It opens full screen from your home screen. After the first visit, the whole game is saved on the device and plays with no connection:
+
+| Works offline | Needs internet |
+|---|---|
+| Daily Quests with the built-in coach, Daily Review, Codex, shop, Road to C2 | 💬 Free conversation and AI characters |
+| 🎧 Listening Lab and character voices (your phone's own voices) | 🎙️ Microphone on Android (Chrome's speech service). On iPhone it may work offline. |
+
+Notes:
+- **Offline status:** an **📴 Offline** badge appears without a connection. AI turns switch to the built-in coach automatically.
+- **Updates:** when a new version is published, a **✨ New version ready → Update** banner appears.
+- **Saving:** progress lives on the device. Use **Settings → Export / Import progress** to move it.
 
 ### Voice: listening and speaking
 
@@ -105,10 +125,13 @@ src/
     chat.ts         Free-conversation personas, prompt, schema and parsing (unit-tested)
     claude.ts       Anthropic SDK calls, typed error mapping (lazy-loaded)
     models.ts       Selectable Claude models
+  pwa/              pwa.ts: service-worker registration, updates, install prompt, online status
   speech/           tts.ts (speech synthesis) · stt.ts (speech recognition) · compare.ts (word-by-word scoring)
   store/            Game reducer + autosave + save migration (v1 → v4); prefs.ts (device settings, voice & key)
   components/
-    encounter/ practice/ chat/ speech/ review/ settings/ progress/ codex/ quests/ shop/ scene/ layout/ ui/
+    encounter/ practice/ chat/ speech/ pwa/ review/ settings/ progress/ codex/ quests/ shop/ scene/ layout/ ui/
+pwa/sw.template.js  Service worker; vite.config.ts fills in the precache list and version at build time
+public/             manifest.webmanifest, app icons
 ```
 
 ### Quality checks
@@ -125,4 +148,9 @@ src/
   - dictation/shadowing scoring (typos, contractions, numbers), drill building at every level, Lab rewards and challenges;
   - free-chat prompt, message history, reply parsing, daily XP cap and saving words to the Codex.
 - **End-to-end (Playwright):** desktop and mobile playthroughs, including a mocked Anthropic API (success, misunderstanding and 401 fallback), with the speech APIs stubbed: dictation, shadowing with retries, auto-played and listen-first lines, spoken replies in encounters, a text chat, a hands-free voice call, and a browser without speech input. No console errors.
+- **Offline (Playwright, production build served from a subfolder like GitHub Pages):**
+  - on a Pixel 7 profile: the service worker caches all 29 files and Chrome reports no installability errors;
+  - the app reloads with no connection, and a full scenario, the Lab, the Review and Settings work offline;
+  - the chat explains that it needs internet, and publishing a new version shows the Update banner, which switches versions;
+  - on an iPhone 13 profile: the install steps show, and no text field is under 16px (no zoom on tap).
 - **Leaks:** opening and closing the encounter, settings, Lab and chat modals 20 times leaves DOM nodes and event listeners unchanged.

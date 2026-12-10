@@ -45,7 +45,11 @@ export function englishVoices(): SpeechSynthesisVoice[] {
 
 function pickVoice(voiceURI?: string | null): SpeechSynthesisVoice | undefined {
   const voices = englishVoices();
-  return voices.find((v) => v.voiceURI === voiceURI) ?? voices[0];
+  const offline = typeof navigator !== 'undefined' && navigator.onLine === false;
+  const chosen = voices.find((v) => v.voiceURI === voiceURI);
+  // Online-only (cloud) voices can't speak without a connection: fall back to one on the device.
+  if (chosen && !(offline && !chosen.localService)) return chosen;
+  return (offline ? voices.find((v) => v.localService) : undefined) ?? voices[0];
 }
 
 /** Speaks the text, interrupting anything already playing. Returns false if unsupported. */

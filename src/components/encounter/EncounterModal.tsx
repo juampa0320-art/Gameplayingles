@@ -49,7 +49,8 @@ export function EncounterModal({ scenario, practice, difficulty, onClose, onRepl
   // Frozen for the whole encounter.
   const [playerName] = useState(state.player.name);
   const [playerTier] = useState(state.player.tier);
-  const [engine] = useState(() => createEngine(prefs.ai, getApiKey()));
+  // Offline: go straight to the built-in coach instead of failing AI requests.
+  const [engine] = useState(() => createEngine(navigator.onLine ? prefs.ai : { ...prefs.ai, enabled: false }, getApiKey()));
   const [codexIds] = useState(() =>
     Object.keys(state.codex.vocabulary).filter((id) => LEXICON_INDEX[id]?.scenarioId !== scenario.id),
   );

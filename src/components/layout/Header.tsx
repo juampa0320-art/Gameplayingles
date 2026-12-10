@@ -4,6 +4,7 @@ import { MAX_NAME_LENGTH } from '../../store/gameReducer';
 import { getTier, masteryPercent, nextTierStatus } from '../../data/tiers';
 import { MAX_QOL, qolLevel } from '../../data/qol';
 import { ProgressBar } from '../ui/ProgressBar';
+import { usePwa } from '../../pwa/pwa';
 import { TierBadge } from '../ui/TierBadge';
 import { BoltIcon, CalendarIcon, CoinIcon, LogoMark, PencilIcon, SparkIcon } from '../ui/icons';
 
@@ -14,6 +15,7 @@ export function Header({ onOpenSettings }: { onOpenSettings: () => void }) {
   const progress = nextTierStatus(player.xp, qol, player.tier);
   const mastery = masteryPercent(player.xp, qol, player.tier);
   const level = qolLevel(qol);
+  const { online } = usePwa();
 
   return (
     <header className="mx-auto max-w-7xl px-4 pt-4 lg:px-6 lg:pt-6">
@@ -23,6 +25,15 @@ export function Header({ onOpenSettings }: { onOpenSettings: () => void }) {
           <h1 className="text-xl font-black leading-none tracking-tight sm:text-2xl">Fluent Life</h1>
           <p className="mt-0.5 text-sm font-semibold text-muted">From B1 to C2, one day at a time</p>
         </div>
+        {!online && (
+          <span
+            role="status"
+            title="No connection: everything except AI conversations keeps working."
+            className="rounded-full bg-sand px-2.5 py-1 text-xs font-black text-muted"
+          >
+            📴 Offline
+          </span>
+        )}
         <button
           type="button"
           onClick={onOpenSettings}
